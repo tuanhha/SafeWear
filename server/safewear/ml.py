@@ -1,3 +1,9 @@
+# ========================================================================
+# TỔNG QUAN: phân loại vận động trên server (thử nghiệm)
+# Dùng 10 đặc trưng IMU trong snapshot để đoán: nghỉ / đi / chạy / ... bằng Random Forest
+# nếu có file mô hình. Chỉ để hiển thị, KHÔNG bao giờ tạo hay đóng cảnh báo.
+# (Phát hiện ngã thật chạy ngay trên bo ngực, xem 2-bo-nguc/include/fall_model.h.)
+# ========================================================================
 from __future__ import annotations
 
 from dataclasses import dataclass

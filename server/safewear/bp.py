@@ -1,3 +1,8 @@
+# ========================================================================
+# TỔNG QUAN: ước lượng huyết áp (thử nghiệm, mặc định chưa có mô hình)
+# Chưa có mô hình đã kiểm định thì luôn trả "model_missing", web hiện "Chưa có mô hình".
+# Không hiện số huyết áp nếu chưa hiệu chuẩn cho đúng người.
+# ========================================================================
 from __future__ import annotations
 
 import json

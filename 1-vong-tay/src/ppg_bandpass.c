@@ -1,3 +1,9 @@
+// ========================================================================
+// TỔNG QUAN: bộ lọc thông dải 0,9-3 Hz cho tín hiệu PPG
+// Giữ lại dao động 54-180 nhịp/phút (dải nhịp tim), bỏ trôi nền chậm và nhiễu nhanh.
+// Butterworth bậc 2, hệ số tính sẵn (coeffs). Lọc xuôi rồi lọc ngược để không lệch pha,
+// đỉnh mạch giữ đúng vị trí. Hai đầu mảng được "phản xạ" 15 mẫu để giảm méo ở biên.
+// ========================================================================
 #include "ppg_bandpass.h"
 #include "arm_math.h"
 #include <math.h>

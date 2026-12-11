@@ -43,6 +43,7 @@
  * and/or sample length would require these paramteres to be adjusted.
  */
 #define ST 8      // Sampling time in s. WARNING: if you change ST, then you MUST recalcuate the sum_X2 parameter below!
+// ► [SafeWear] Các hằng số của thuật toán: tần số lấy mẫu, dải HR, độ dài cửa sổ.
 #define FS 25     // Sampling frequency in Hz. WARNING: if you change FS, then you MUST recalcuate the sum_X2 parameter below!
 // Sum of squares of ST*FS numbers from -mean_X (see below) to +mean_X incremented be one. For example, given ST=4 and FS=25,
 // the sum consists of 100 terms: (-49.5)^2 + (-48.5)^2 + (-47.5)^2 + ... + (47.5)^2 + (48.5)^2 + (49.5)^2

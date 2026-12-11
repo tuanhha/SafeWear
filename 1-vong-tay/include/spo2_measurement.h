@@ -1,3 +1,8 @@
+// ========================================================================
+// TỔNG QUAN: ngưỡng và mã lý do của phép đo SpO2/HR
+// Các hằng ngưỡng dùng trong spo2_measurement.c và bảng mã lý do (reason):
+// vì sao một lần tính được nhận (VALID) hoặc bị loại (MOTION, CONTACT, CLIPPED, ...).
+// ========================================================================
 #ifndef SAFEWEAR_SPO2_MEASUREMENT_H
 #define SAFEWEAR_SPO2_MEASUREMENT_H
 

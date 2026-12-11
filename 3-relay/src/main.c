@@ -1,3 +1,9 @@
+// ========================================================================
+// TỔNG QUAN: chương trình chính của RELAY (STM32 Blue Pill)
+// Relay nối dài tầm LoRa: nhận khung từ bo ngực, kiểm tra, rồi phát lại cho gateway.
+// Logic chọn gửi gì nằm ở relay_core.c; file này lo phần cứng:
+// xung nhịp, SPI tới Ra-02, UART in log, watchdog, vòng lặp nhận/phát.
+// ========================================================================
 #include "lora_sx1276.h"
 #include "relay_core.h"
 #include <stdarg.h>
@@ -58,6 +64,7 @@ static void clock_init(void) {
     SystemCoreClockUpdate();
 }
 
+// ► Khởi tạo bo: xung nhịp 72 MHz (thạch anh ngoài, lỗi thì dùng dao động trong), SPI1, UART1 để in log.
 static void relay_board_init(void) {
     HAL_Init(); clock_init();
     __HAL_RCC_AFIO_CLK_ENABLE(); __HAL_RCC_GPIOA_CLK_ENABLE();
@@ -93,6 +100,7 @@ static void relay_board_init(void) {
     HAL_NVIC_SetPriority(USART1_IRQn, 2, 0); HAL_NVIC_EnableIRQ(USART1_IRQn);
 }
 
+// ► Đưa Ra-02 về chế độ nghe liên tục.
 static void start_receive(void) {
     lora_mode_standby(&radio);
     lora_clear_interrupt_tx_done(&radio);
@@ -101,6 +109,7 @@ static void start_receive(void) {
     lora_mode_receive_continuous(&radio);
 }
 
+// ► Reset module LoRa và cấu hình đúng bộ thông số như bo ngực (433,92 MHz, SF7, BW500, sync 0x12).
 static bool radio_init(void) {
     HAL_GPIO_WritePin(GPIOB, RST_PIN, GPIO_PIN_RESET); HAL_Delay(1);
     HAL_GPIO_WritePin(GPIOB, RST_PIN, GPIO_PIN_SET); HAL_Delay(6);
@@ -117,6 +126,7 @@ static uint32_t get32(const uint8_t *p) {
     return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
 }
 
+// ► Có gói mới thì đọc ra và đưa cho relay_receive() kiểm tra, lọc trùng, xếp hàng.
 static void poll_receive(uint32_t now) {
     if (!lora_is_packet_available(&radio)) return;
     uint8_t buffer[80], error = LORA_OK;
@@ -131,6 +141,7 @@ static void poll_receive(uint32_t now) {
               (unsigned long)(length >= 12U ? get32(buffer + 8) : 0U), rssi, snr, names[v]);
 }
 
+// ► Phát xong (hoặc lỗi): báo relay_sent() để tính thời gian nghỉ, rồi quay lại nghe.
 static void finish_tx(uint32_t now, bool ok) {
     uint32_t airtime = ok ? now - tx_start : FAILED_AIRTIME_MS;
     relay_sent(&relay, now, airtime, tx_length);
@@ -146,6 +157,7 @@ static void finish_tx(uint32_t now, bool ok) {
               ok ? "ok" : "FAILED", (unsigned long)(relay.eligible_ms - now));
 }
 
+// ► Hết giờ nghỉ và có khung chờ (relay_next) thì phát; quá 100 ms chưa xong coi là lỗi.
 static void service_tx(uint32_t now) {
     if (transmitting) {
         bool done = HAL_GPIO_ReadPin(GPIOB, DIO0_PIN) == GPIO_PIN_SET || lora_tx_done(&radio);
@@ -171,6 +183,9 @@ static void feedback(uint32_t now) {
     HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, on ? GPIO_PIN_RESET : GPIO_PIN_SET);
 }
 
+// ► Vòng lặp chính: nuôi watchdog (~2 s, treo thì tự reset), nhận, phát, nháy LED.
+//   Lỗi radio thì khởi tạo lại sau 1 s; mỗi 5 s đọc mã phiên bản chip để chắc Ra-02 còn sống;
+//   mỗi 10 s in dòng STAT.
 int main(void) {
     relay_board_init();
     uint32_t now = HAL_GetTick();

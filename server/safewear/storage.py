@@ -1,3 +1,10 @@
+# ========================================================================
+# TỔNG QUAN: lưu trữ SQLite
+# Bảng frames: mọi khung đã nhận (giữ khoảng 100 000 dòng gần nhất).
+# Bảng events: cảnh báo và trạng thái ALARM -> ACKNOWLEDGED -> RESOLVED.
+# Các bảng http_* và bp_readings dùng cho bản gateway Wi-Fi và huyết áp thử nghiệm.
+# Ghi với synchronous=FULL để mất điện không mất cảnh báo đã báo là lưu.
+# ========================================================================
 from datetime import datetime, timezone
 from contextlib import contextmanager
 import json
@@ -51,6 +58,7 @@ class Store:
         self.db.commit()
 
     @contextmanager
+    # ► Gom nhiều lệnh ghi thành một giao dịch: hoặc ghi hết, hoặc không ghi gì.
     def transaction(self):
         """Các lần ghi lồng nhau dùng chung một commit, gồm cả biên nhận HTTP + tác dụng."""
         with self.lock:
@@ -99,6 +107,7 @@ class Store:
             return [{**dict(row), "features": json.loads(row["features_json"]),
                      "result": json.loads(row["result_json"])} for row in self.db.execute(query, args)]
 
+    # ► Thêm cảnh báo mới ở trạng thái ALARM; đã có thì chỉ cập nhật lần thấy cuối.
     def ensure_event(self, event_id, node_id, boot_id, sequence, kind,
                      source_uptime_ms, origin, simulated):
         now = utc_now()
@@ -117,6 +126,7 @@ class Store:
             row = self.db.execute("SELECT * FROM events WHERE event_id=?", (event_id,)).fetchone()
             return dict(row) if row else None
 
+    # ► Danh sách cảnh báo: tất cả cảnh báo đang mở, cộng 100 cảnh báo đã xử lý gần nhất.
     def events(self, limit=100):
         with self.lock:
             # Cảnh báo đang mở không bao giờ bị khuất sau một trang lịch sử đã xử lý.
@@ -140,6 +150,7 @@ class Store:
             if event.get("local_cleared"):
                 self.update(event["event_id"], "local_clear")
 
+    # ► Chuyển trạng thái: ack (ALARM -> ACKNOWLEDGED), resolve (-> RESOLVED), local_clear (người đeo tự hủy).
     def update(self, event_id, action):
         if action not in ("ack", "resolve", "local_clear"):
             raise ValueError("Unknown event action")

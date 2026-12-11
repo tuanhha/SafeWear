@@ -1,3 +1,13 @@
+# ========================================================================
+# TỔNG QUAN: bộ xử lý trung tâm của server
+# Receiver.ingest() nhận từng dòng từ gateway:
+#   1. decode_line() giải mã; khung lỗi thì đếm và bỏ.
+#   2. Chế độ phần cứng từ chối dữ liệu có cờ mô phỏng.
+#   3. Snapshot -> cập nhật NodeState của người đeo (HR, SpO2, vận động, ...).
+#   4. Event (hoặc snapshot có cờ cảnh báo) -> tạo/cập nhật cảnh báo trong SQLite.
+# Receiver.state() gom tất cả thành JSON cho web.
+# SerialSource đọc cổng USB của gateway trên một luồng riêng.
+# ========================================================================
 import asyncio
 from collections import Counter, deque
 from dataclasses import dataclass
@@ -20,6 +30,7 @@ SPO2_LAST_MAX_MS = 70000
 
 
 @dataclass
+# ► Trạng thái mới nhất của một người đeo (một bo ngực).
 class NodeState:
     node_id: int
     boot_id: int
@@ -75,6 +86,8 @@ class Receiver:
             else:
                 del self.volatile_events[event_id]
 
+    # ► Ghi cảnh báo vào DB (trùng mã thì chỉ cập nhật lần thấy cuối). DB lỗi thì giữ tạm trong RAM
+    #   (_volatile_alarm) để web vẫn hiện, và báo rõ là chưa lưu bền.
     def _alarm(self, event_id, node_id, boot_id, seq, kind, uptime, origin, simulated):
         previous = None
         try:
@@ -115,6 +128,7 @@ class Receiver:
             merged.setdefault(event_id,event)
         return sorted(merged.values(),key=lambda e:(e["state"]=="RESOLVED",e["received_at"]))
 
+    # ► Xử lý một dòng từ gateway (các bước ở phần tổng quan đầu file). Trả True nếu dữ liệu được nhận.
     def ingest(self, line: bytes, received_at=None):
         try:
             metadata, frame = decode_line(line)
@@ -178,6 +192,8 @@ class Receiver:
                 self._reconcile_gateway(result)
         return telemetry_accepted
 
+    # ► Cập nhật từ snapshot: bỏ khung cũ/trùng (so số thứ tự), xử lý bo khởi động lại (boot mới),
+    #   lưu HR/SpO2 gần nhất kèm thời điểm đo thật để web hiện số "đang giữ" làm mờ.
     def _snapshot(self,node,frame,metadata,now):
         if frame.boot_id != node.boot_id:
             # Sự kiện ưu tiên có thể đến trước gói dữ liệu xếp hàng từ trước lần khởi động lại.
@@ -232,11 +248,14 @@ class Receiver:
         node.rssi,node.snr = metadata.get("rssi"),metadata.get("snr")
         return True
 
+    # ► Cảnh báo đã được tiếp nhận/xử lý mà gateway vẫn báo -> gửi lại lệnh để gateway tắt còi.
     def _reconcile_gateway(self, event):
         if self.serial and event and event["state"] in ("ACKNOWLEDGED","RESOLVED"):
             action = "alarm_resolve" if event["state"]=="RESOLVED" else "alarm_ack"
             self.serial.command({"kind":action,"event_id":event["event_id"]})
 
+    # ► Tạo JSON cho web: mỗi người đeo (trực tuyến khi có tin trong 15 s; HR/SpO2 chỉ hợp lệ khi
+    #   tuổi <= 10 s; vận động từ mô hình ML), danh sách cảnh báo, tình trạng gateway, bộ đếm lỗi.
     def state(self):
         now = self.clock()
         nodes = []
@@ -305,6 +324,7 @@ class Receiver:
                                 "volatile_alarms": len(self.volatile_events),
                                 "last_error": self.last_error}}
 
+    # ► Người trực bấm nút: cập nhật DB rồi gửi lệnh cho gateway qua USB.
     def operator_action(self, event_id, action):
         self._flush_volatile()
         if event_id in self.volatile_events:
@@ -315,6 +335,8 @@ class Receiver:
         return event
 
 
+# ► Đọc cổng serial của gateway. Luồng riêng (_read) đọc byte, tách dòng, xếp vào hai hàng đợi:
+#   sự kiện (ưu tiên) và thường. Hàm run() (async) lấy dần ra và gọi receiver.ingest().
 class SerialSource:
     """Đọc cổng serial (chặn) chạy riêng một luồng; bộ nhận lấy từ các hàng đợi có giới hạn."""
 

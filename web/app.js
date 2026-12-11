@@ -1,3 +1,12 @@
+// ========================================================================
+// TỔNG QUAN: giao diện web của người trực
+// Luồng: mở trang -> refresh() gọi /api/latest -> connect() mở WebSocket /ws
+// -> mỗi 1 s nhận trạng thái -> render() vẽ lại.
+//   renderNode()  : thẻ mỗi người đeo (HR, SpO2, huyết áp, vận động, pin, sóng, biểu đồ HR)
+//   renderEvents(): bảng cảnh báo với nút Tiếp nhận / Đã xử lý (gọi post())
+//   chart()       : vẽ đường HR nhỏ bằng SVG
+// Mất tin quá 3,5 s thì tự chuyển mọi thứ sang "mất kết nối"; WebSocket đứt thì nối lại sau 1,5 s.
+// ========================================================================
 'use strict';
 const byId = id => document.getElementById(id);
 const cards = new Map();
@@ -24,6 +33,7 @@ function chart(svg,points){
   path.setAttribute('d',d);path.setAttribute('fill','none');path.setAttribute('stroke','#8bbda0');path.setAttribute('stroke-width','1.8');
   svg.append(path);
 }
+// ► Vẽ / cập nhật thẻ của một người đeo. Số "đang giữ" (đo lúc tay yên) hiện mờ kèm thời điểm đo.
 function renderNode(node){
   let card=cards.get(node.id);
   if(!card){card=byId('worker-template').content.firstElementChild.cloneNode(true);cards.set(node.id,card);byId('worker-list').append(card);}
@@ -61,11 +71,13 @@ function renderNode(node){
   if(node.hr==null&&h.points.length&&h.points.at(-1)!==null)h.points.push(null);
   chart(card.querySelector('.sparkline'),h.points);
 }
+// ► Gửi POST tới server; lỗi thì ném lỗi kèm thông báo tiếng Việt của server.
 async function post(url,body){
   const response=await fetch(url,{method:'POST',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});
   if(!response.ok){const err=await response.json().catch(()=>({}));throw Error(err.detail||'Không thực hiện được thao tác.');}
   return response.json();
 }
+// ► Vẽ bảng cảnh báo; mỗi dòng có nút theo trạng thái (ALARM: Tiếp nhận + Đã xử lý; ACKNOWLEDGED: Đã xử lý).
 function renderEvents(events){
   const target=byId('event-list');target.replaceChildren();
   if(!events.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=5;td.className='table-empty';td.textContent='Chưa có cảnh báo.';tr.append(td);target.append(tr);return;}
@@ -84,6 +96,7 @@ function renderEvents(events){
     row.append(kind,wearer,date,state,actions);target.append(row);
   });
 }
+// ► Vẽ lại toàn trang từ một bản trạng thái: băng chế độ, số đếm, gateway, thẻ người đeo, cảnh báo, chẩn đoán.
 function render(data){
   lastState=data;
   const demo=data.mode==='demo',source=data.source_status;
@@ -108,6 +121,7 @@ function render(data){
   lines.forEach(line=>{const p=document.createElement('div');p.textContent=line;diagnostic.append(p);});
 }
 async function refresh(){try{const response=await fetch('/api/latest');if(response.ok)render(await response.json());}catch(_){}}
+// ► Mở WebSocket nhận trạng thái mỗi 1 s; đứt thì nối lại sau 1,5 s.
 function connect(){
   socket=new WebSocket(`${location.protocol==='https:'?'wss':'ws'}://${location.host}/ws`);
   socket.onmessage=event=>{try{const data=JSON.parse(event.data);lastMessage=Date.now();byId('web-status').className='connection-pill connected';text('web-status','● Dịch vụ đang hoạt động');render(data);}catch(_){text('action-message','Thông báo từ dịch vụ không hợp lệ.');}};

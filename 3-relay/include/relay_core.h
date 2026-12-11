@@ -1,3 +1,7 @@
+// ========================================================================
+// TỔNG QUAN: khai báo trạng thái và hàm của relay_core.c
+// relay_state chứa: bảng khung đã thấy, hàng đợi sự kiện, snapshot mới nhất, thời điểm được phát.
+// ========================================================================
 #ifndef SAFEWEAR_RELAY_CORE_H
 #define SAFEWEAR_RELAY_CORE_H
 #include <stdbool.h>

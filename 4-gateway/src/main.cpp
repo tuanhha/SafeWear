@@ -1,3 +1,12 @@
+// ========================================================================
+// TỔNG QUAN: chương trình chính của GATEWAY (ESP32)
+// Gateway là cầu nối LoRa -> máy tính:
+//   - nhận khung LoRa, giải mã và kiểm tra (gateway_core.h);
+//   - gửi lên server qua USB, mỗi dòng một JSON (kind "rx" kèm payload hex, RSSI, SNR);
+//   - kêu còi khi còn cảnh báo chưa có người trực tiếp nhận;
+//   - nhận lệnh từ server (alarm_ack / alarm_resolve) để tắt còi;
+//   - mỗi 1 s gửi "heartbeat" báo tình trạng radio.
+// ========================================================================
 #include <Arduino.h>
 #include <ArduinoJson.h>
 #include <RadioLib.h>
@@ -34,6 +43,7 @@ uint32_t queue_drops = 0;
 uint32_t input_errors = 0;
 safewear::AlarmBook alarms;
 
+// ► Hai hàng đợi dòng JSON: "urgent" (sự kiện, cảnh báo) luôn gửi trước "normal" (snapshot, heartbeat).
 struct JsonLine {
   char bytes[kMaxLine + 1];
   uint16_t length;
@@ -65,6 +75,7 @@ LineQueue<kQueueCapacity> normal_queue;
 JsonLine sending_line = {};
 size_t sending_offset = 0;
 
+// ► Đổi JSON thành một dòng và xếp hàng. Hàng thường đầy thì bỏ dòng cũ nhất.
 void queueJson(const JsonDocument &document, bool urgent = false) {
   JsonLine line = {};
   const size_t content_bytes = measureJson(document);
@@ -95,6 +106,7 @@ void diagnostic(const char *message, int16_t status = 0) {
   queueJson(document);
 }
 
+// ► Gửi dần qua USB, tối đa 128 byte mỗi lượt để không chặn việc nghe LoRa.
 void drainUsb() {
   if (sending_offset >= sending_line.length) {
     if (!urgent_queue.pop(sending_line) && !normal_queue.pop(sending_line)) return;
@@ -110,11 +122,13 @@ void drainUsb() {
       reinterpret_cast<const uint8_t *>(sending_line.bytes + sending_offset), amount);
 }
 
+// ► Còi: kêu 200 ms trong mỗi 500 ms khi còn cảnh báo chưa được tiếp nhận.
 void updateBuzzer() {
   // Kêu theo nhịp đồng hồ nên không chặn bộ thu. ACK chỉ tắt tiếng đúng mã của nó.
   digitalWrite(kBuzzer, alarms.audible() && (millis() % 500U < 200U) ? HIGH : LOW);
 }
 
+// ► Đọc lệnh JSON từ server: {kind: alarm_ack | alarm_resolve, event_id: "node:boot:seq"}.
 void handleCommand(const char *line) {
   StaticJsonDocument<768> document;
   const DeserializationError error = deserializeJson(document, line,
@@ -150,6 +164,8 @@ void handleCommand(const char *line) {
   queueJson(result, true);
 }
 
+// ► Xử lý một khung LoRa: giải mã, cập nhật sổ cảnh báo, bỏ sự kiện trùng (bo ngực phát 3 lần),
+//   rồi đóng gói JSON "rx" gửi lên server. Sự kiện/cảnh báo đi hàng urgent.
 void forwardFrame(const uint8_t *data, size_t length, float rssi, float snr,
                   bool have_radio_metadata) {
   safewear::FrameMeta meta = {};
@@ -197,6 +213,7 @@ void forwardFrame(const uint8_t *data, size_t length, float rssi, float snr,
 
 safewear::LineReader usb_input;
 
+// ► Đọc từng dòng lệnh từ USB (giới hạn số byte mỗi lượt).
 void readLines(Stream &stream, safewear::LineReader &input,
                void (*handler)(const char *)) {
   // Giới hạn số byte mỗi lần đọc để dữ liệu dồn dập không làm nghẽn vòng RF/cảnh báo.
@@ -209,8 +226,10 @@ void readLines(Stream &stream, safewear::LineReader &input,
   }
 }
 
+// ► Ngắt từ module LoRa khi có gói: chỉ bật cờ, việc đọc làm trong loop().
 void IRAM_ATTR onRadioReceive() { radio_irq = true; }
 
+// ► Cấu hình LoRa đúng bộ thông số như bo ngực và relay, bật nghe có ngắt.
 void startRadio() {
   last_radio_attempt = millis();
   radio_ok = false;
@@ -227,6 +246,7 @@ void startRadio() {
   diagnostic(radio_ok ? "radio_ready" : "radio_initialization_failed_retrying", status);
 }
 
+// ► Có cờ ngắt thì đọc gói (70 hoặc 20 byte) -> forwardFrame(). Lỗi radio thì thử lại sau 5 s.
 void receiveRadio() {
   if (!radio_ok) {
     if (millis() - last_radio_attempt >= kRadioRetryMs) startRadio();
@@ -270,6 +290,7 @@ void receiveRadio() {
   }
 }
 
+// ► Mỗi 1 s gửi JSON heartbeat: radio còn tốt không, số khung đã nhận, lỗi CRC, số dòng bị bỏ.
 void heartbeat() {
   const uint32_t now = millis();
   if (now - last_heartbeat < 1000U) return;
@@ -292,6 +313,7 @@ void heartbeat() {
 }
 }  // hết namespace
 
+// ► Khởi động: USB 115200, chân còi, LoRa.
 void setup() {
   pinMode(kBuzzer, OUTPUT);
   digitalWrite(kBuzzer, LOW);
@@ -301,6 +323,7 @@ void setup() {
   startRadio();
 }
 
+// ► Lặp mãi: nhận LoRa, đọc lệnh USB, gửi USB, còi, heartbeat.
 void loop() {
   receiveRadio();
   readLines(Serial, usb_input, handleCommand);

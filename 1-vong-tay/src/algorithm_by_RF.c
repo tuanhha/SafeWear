@@ -32,6 +32,15 @@
 * ownership rights.
 *******************************************************************************
 */
+// ========================================================================
+// TỔNG QUAN: thuật toán HR/SpO2 của Robert Fraczkiewicz (MIT)
+// [SafeWear thêm chú thích tiếng Việt; mã và chú thích gốc giữ nguyên.]
+// Mã bên thứ ba. Các bước trong rf_heart_rate_and_oxygen_saturation():
+//   1. Trừ trung bình (DC) và xu hướng tuyến tính khỏi hai kênh, rồi lọc thông dải.
+//   2. RMS của phần còn lại là AC; tính hệ số tương quan Pearson giữa đỏ và IR.
+//   3. Tự tương quan của kênh IR: độ trễ cho đỉnh đầu tiên là chu kỳ mạch -> HR = 60*FS/chu kỳ.
+//   4. Tỷ số R = (AC_đỏ*DC_IR)/(AC_IR*DC_đỏ), SpO2 = -45,060*R^2 + 30,354*R + 94,845.
+// ========================================================================
 #include "algorithm_by_RF.h"
 #include "ppg_bandpass.h"
 #include <math.h>
@@ -46,6 +55,7 @@ const float *rf_filtered_ir(void){return filtered_ir;}
 void rf_reset(void){n_last_peak_interval=LOWEST_PERIOD;last_ratio=-1.0f;}
 float rf_last_ratio(void){return last_ratio;}
 
+// ► [SafeWear] Hàm chính: nhận cửa sổ IR và đỏ, trả HR, SpO2 và cờ hợp lệ.
 void rf_heart_rate_and_oxygen_saturation(uint32_t *pun_ir_buffer, int32_t n_ir_buffer_length, uint32_t *pun_red_buffer, float *pn_spo2, int8_t *pch_spo2_valid, 
                 int32_t *pn_heart_rate, int8_t *pch_hr_valid, float *ratio, float *correl)
 /**
@@ -173,6 +183,7 @@ float rf_linear_regression_beta(float *pn_x, float xmean, float sum_x2)
   return beta/sum_x2;
 }
 
+// ► [SafeWear] Tự tương quan: tín hiệu giống chính nó trễ n_lag mẫu tới mức nào (đỉnh = chu kỳ mạch).
 float rf_autocorrelation(float *pn_x, int32_t n_size, int32_t n_lag) 
 /**
 * \brief        Autocorrelation function
@@ -191,6 +202,7 @@ float rf_autocorrelation(float *pn_x, int32_t n_size, int32_t n_lag)
   return sum/n_temp;
 }
 
+// ► [SafeWear] Tìm đỉnh tự tương quan đầu tiên để ước lượng chu kỳ mạch ban đầu.
 void rf_initialize_periodicity_search(float *pn_x, int32_t n_size, int32_t *p_last_periodicity, int32_t n_max_distance, float min_aut_ratio, float aut_lag0)
 /**
 * \brief        Search the range of true signal periodicity
@@ -242,6 +254,7 @@ void rf_initialize_periodicity_search(float *pn_x, int32_t n_size, int32_t *p_la
     *p_last_periodicity=n_lag;
 }
 
+// ► [SafeWear] Tinh chỉnh chu kỳ quanh giá trị lần trước.
 void rf_signal_periodicity(float *pn_x, int32_t n_size, int32_t *p_last_periodicity, int32_t n_min_distance, int32_t n_max_distance, float min_aut_ratio, float aut_lag0, float *ratio)
 /**
 * \brief        Signal periodicity
@@ -291,6 +304,7 @@ void rf_signal_periodicity(float *pn_x, int32_t n_size, int32_t *p_last_periodic
   *p_last_periodicity=n_lag;
 }
 
+// ► [SafeWear] Căn trung bình bình phương (RMS) = biên độ AC của tín hiệu.
 float rf_rms(float *pn_x, int32_t n_size, float *sumsq) 
 /**
 * \brief        Root-mean-square variation 
@@ -311,6 +325,7 @@ float rf_rms(float *pn_x, int32_t n_size, float *sumsq)
   return sqrt(*sumsq);
 }
 
+// ► [SafeWear] Hệ số tương quan Pearson giữa kênh đỏ và IR (gần 1 = cùng do mạch đập).
 float rf_Pcorrelation(float *pn_x, float *pn_y, int32_t n_size)
 /**
 * \brief        Correlation product

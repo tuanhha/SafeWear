@@ -1,3 +1,8 @@
+# ========================================================================
+# TỔNG QUAN: đăng nhập web
+# Chạy trên máy cục bộ (127.0.0.1) thì không cần mật khẩu. Mở ra mạng LAN thì bắt buộc mật khẩu:
+# đăng nhập xong nhận cookie có chữ ký HMAC, hiệu lực 8 giờ.
+# ========================================================================
 import base64
 import binascii
 import hmac

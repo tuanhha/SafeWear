@@ -1,3 +1,9 @@
+# ========================================================================
+# TỔNG QUAN: nguồn dữ liệu MÔ PHỎNG (chạy với --demo)
+# Tạo khung giả (đánh dấu cờ SIMULATED) mỗi 5 s và heartbeat mỗi 1 s, đi qua đúng đường
+# Receiver.ingest() như dữ liệu thật. Nút trên web gọi action(): sos, fall, invalid, restore,
+# pause, local_clear, idle, walking. Web hiện băng "CHẾ ĐỘ MÔ PHỎNG".
+# ========================================================================
 import asyncio
 import json
 import secrets

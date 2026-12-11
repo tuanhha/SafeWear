@@ -1,3 +1,13 @@
+// ========================================================================
+// TỔNG QUAN: tính HR và SpO2 từ cửa sổ mẫu quang
+// Giữ cửa sổ trượt 200 mẫu (8 s ở 25 Hz) của hai kênh đỏ và IR.
+// Khoảng mỗi 1 s (sw_bench_spo2_poll) tính một kết quả rồi cho qua nhiều "cổng" chất lượng.
+// Kết quả kèm "reason" (mã lý do trong spo2_measurement.h), ví dụ MOTION, CONTACT, VALID.
+//
+// Nguyên lý SpO2: máu giàu oxy hấp thụ ánh sáng đỏ và hồng ngoại khác nhau.
+// Tỷ số R = (AC_đỏ/DC_đỏ)/(AC_IR/DC_IR) -> SpO2 theo đường cong hiệu chuẩn
+// (trong algorithm_by_RF.c). AC = phần dao động theo mạch đập, DC = mức nền.
+// ========================================================================
 #include "spo2_measurement.h"
 #include "algorithm_by_RF.h"
 #include "hr_tracker.h"
@@ -14,6 +24,8 @@ static uint32_t ac_ring[SW_BENCH_SPO2_SURGE_WINDOWS], ac_count;
 static uint32_t anchor_centi, anchor_ms, anchor_valid;
 static void set_anchor(uint32_t value,uint32_t now){anchor_centi=value;anchor_ms=now;anchor_valid=1;}
 /* Giá trị thấp phải đi tới được từ ứng viên được chấp nhận gần nhất bằng một đợt giảm hợp lý. */
+// ► SpO2 thật không tụt nhanh hơn ~1 %/s. Giá trị dưới 90 % chỉ được nhận nếu đi từ mốc
+//   trước đó xuống với tốc độ hợp lý; tụt đột ngột thường là nhiễu.
 static int descent_ok(uint32_t value,uint32_t now){
  uint32_t allowed,drop;
  if(value>=SW_BENCH_SPO2_LOW_CENTI)return 1;
@@ -29,6 +41,7 @@ static void clear_current(void) {
  result.valid=0;result.hr_valid=0;result.median_count=0;result.mad_centi=0;
 }
 static void clear_output(void) {clear_current();history_count=0;pending_count=0;}
+// ► Bỏ các giá trị cũ hơn 6 s khỏi lịch sử.
 static uint32_t prune(uint32_t *values,uint32_t *stamps,uint32_t count,uint32_t now){
  uint32_t i,kept=0;
  for(i=0;i<count;i++)if(now-stamps[i]<=6000U){
@@ -46,6 +59,7 @@ static void append(uint32_t *values,uint32_t *stamps,uint32_t *count,uint32_t va
  values[4]=value;stamps[4]=now;
 }
 static uint32_t distance(uint32_t a,uint32_t b){return a>b?a-b:b-a;}
+// ► Trung vị: sắp xếp rồi lấy phần tử giữa; ít bị ảnh hưởng bởi một giá trị sai.
 static uint32_t median(uint32_t *values,uint32_t count) {
  uint32_t sorted[5],i,j,t;
  for(i=0;i<count;i++)sorted[i]=values[i];
@@ -53,6 +67,7 @@ static uint32_t median(uint32_t *values,uint32_t count) {
  return count&1U?sorted[count/2]:(sorted[count/2-1]+sorted[count/2])/2U;
 }
 
+// ► Xóa cửa sổ và kết quả, ghi lại lý do (gọi khi mất mẫu, đổi LED, lỗi cảm biến).
 void sw_bench_spo2_invalidate(uint32_t reason) {
  clear_output();rf_reset();sw_hr_tracker_reset();ac_count=0;
  /* Lỗi thu ngắn vẫn giữ mốc giảm; tiếp xúc mới thì không. */
@@ -69,6 +84,8 @@ void sw_bench_spo2_init(void) {
  sw_bench_spo2_invalidate(SW_BENCH_SPO2_WARMUP);
 }
 
+// ► Nhận một mẫu: lấy 18 bit; IR < 1000 -> không chạm da (CONTACT); >= 250000 -> bão hòa
+//   (CLIPPED); cách mẫu trước > 160 ms -> mẫu bị đứt (STALE). Mẫu tốt thì đẩy vào cửa sổ 200 mẫu.
 void sw_bench_spo2_push(uint32_t r, uint32_t ir, uint32_t now) {
  /* SparkFun MAX3010x 72d5308: các kênh FIFO mang giá trị ADC 18 bit.
   * Giữ từ và bộ đếm gốc trong chẩn đoán chính để điều tra. */
@@ -101,6 +118,7 @@ void sw_bench_spo2_push(uint32_t r, uint32_t ir, uint32_t now) {
 
 /* Việc đánh giá chất lượng theo tương quan đã khử xu hướng và tính tuần hoàn của RF.
  * Tiếp xúc/bão hòa và năng lượng cửa sổ vẫn được kiểm tra riêng. */
+// ► Kiểm nhanh chất lượng quang: tỷ lệ AC/DC của cả hai kênh phải <= 0,2 (lớn hơn là do cử động).
 static int optical_quality(void) {
  double sr = 0, si = 0, rr = 0, ii = 0;
  uint32_t i;
@@ -124,6 +142,15 @@ static int optical_quality(void) {
  }
 }
 
+// ► Tính một kết quả khi cửa sổ đủ 200 mẫu, có >= 25 mẫu mới và đã qua 1 s:
+//   1. optical_quality(): AC/DC quá lớn -> nhiễu.
+//   2. rf_heart_rate_and_oxygen_saturation(): tự tương quan ra HR, tỷ số R ra SpO2.
+//   3. sw_hr_tracker_update(): bám HR bằng phổ tần, ổn định hơn khi tín hiệu kém.
+//   4. AC của IR tăng vọt > 2 lần mức thấp gần đây -> MOTION.
+//   5. Tương quan đỏ/IR >= 0,90 và R trong 0,02..1,84, nếu không -> WEAK / CORRELATION / ...
+//   6. descent_ok(): loại giá trị tụt quá nhanh.
+//   7. Giá trị lệch > 3 % so với trung vị phải lặp lại 4 lần mới được nhận.
+//   8. Trung vị của 5 giá trị gần nhất (cần >= 4) -> kết quả VALID.
 void sw_bench_spo2_poll(uint32_t now) {
  int32_t computed_hr = -999;
  float computed_spo2=-999,periodicity=0,correlation=0,r,stats[4];

@@ -1,3 +1,10 @@
+// ========================================================================
+// TỔNG QUAN: gói BLE vòng tay gửi cho bo ngực (25 byte)
+// Vòng tay KHÔNG kết nối BLE, chỉ "phát quảng bá" (advertise) mỗi 1 s; bo ngực quét và đọc.
+// File này là "hợp đồng" chung giữa hai bên: tên các cờ trạng thái và vị trí từng byte.
+// Vòng tay ghi theo bố cục này (advertise() trong 1-vong-tay/src/main.cpp),
+// bo ngực đọc theo bố cục này (scanCallback() trong 2-bo-nguc/src/main.cpp).
+// ========================================================================
 #pragma once
 #include <stdint.h>
 enum : uint8_t {

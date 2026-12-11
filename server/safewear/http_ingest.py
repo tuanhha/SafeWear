@@ -1,3 +1,8 @@
+# ========================================================================
+# TỔNG QUAN: nhận dữ liệu qua HTTP (gateway Wi-Fi) - KHÔNG dùng khi demo
+# Biến thể gateway gửi qua Wi-Fi thay cho USB. Kiểm token, chống gửi lặp (số thứ tự),
+# giới hạn tốc độ, rồi đưa vào cùng Receiver.ingest() như đường USB.
+# ========================================================================
 from copy import deepcopy
 import hashlib
 import json

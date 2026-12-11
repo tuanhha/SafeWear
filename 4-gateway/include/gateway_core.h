@@ -1,3 +1,10 @@
+// ========================================================================
+// TỔNG QUAN: phần lõi của gateway (không đụng phần cứng)
+// - LineReader: ghép byte USB thành dòng, bỏ dòng dài quá 512 byte.
+// - decode(): kiểm khung snapshot/event như server, rút ra "có cảnh báo không" và mã sự kiện.
+// - decodeHex / parseEventId: đọc lệnh từ server.
+// - AlarmBook: sổ cảnh báo đang mở (32 chỗ) và đã xử lý (64 chỗ), quyết định còi có kêu không.
+// ========================================================================
 #pragma once
 
 #include <stddef.h>
@@ -97,6 +104,7 @@ struct FrameMeta {
   uint8_t alarm_code;
 };
 
+// ► Kiểm khung: độ dài, CRC, phiên bản, loại; snapshot có cờ cảnh báo thì lấy mã sự kiện gốc.
 inline DecodeStatus decode(const uint8_t *data, size_t length, FrameMeta &meta) {
   meta = {};
   if (length != kSnapshotBytes && length != kEventBytes) {
@@ -225,6 +233,7 @@ class AlarmBook {
  public:
   AlarmBook() : active_{}, resolved_{}, next_resolved_(0), overflow_(false) {}
 
+  // ► Thấy một khung: cảnh báo mới thì thêm vào sổ; đã xử lý rồi thì không kêu lại.
   ObserveResult observe(const FrameMeta &meta) {
     if (!meta.has_alarm) return ObserveResult::NoAlarm;
     if (wasResolved(meta.alarm_id)) return ObserveResult::ResolvedDuplicate;

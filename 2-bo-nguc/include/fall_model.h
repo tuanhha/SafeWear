@@ -1,3 +1,9 @@
+// ========================================================================
+// TỔNG QUAN: mô hình phát hiện ngã Random Forest (SINH TỰ ĐỘNG)
+// File do script huấn luyện xuất ra, không viết tay. Mỗi hàm sw_fall_treeN là một cây quyết định
+// dạng if/else trên 9 đặc trưng f[0..8] (thứ tự trong mlEvaluate() của main.cpp),
+// trả 1 nếu cây cho là ngã. sw_fall_model_votes cộng phiếu của 15 cây (0..15).
+// ========================================================================
 #pragma once
 #include <stdint.h>
 

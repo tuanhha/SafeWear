@@ -1,3 +1,8 @@
+// ========================================================================
+// TỔNG QUAN: tự chỉnh độ sáng LED (đang tắt)
+// Đề xuất tăng/giảm dòng LED trong giới hạn khi tín hiệu quá tối hoặc gần bão hòa.
+// main.cpp đặt AUTO_EXPOSURE = false nên chỉ dùng sw_exposure_init và sw_exposure_observe.
+// ========================================================================
 #include "optical_exposure.h"
 void sw_exposure_init(sw_exposure *s,uint32_t now){
  s->red=0x20;s->ir=0x18;s->changes=0;s->last_change_ms=now;

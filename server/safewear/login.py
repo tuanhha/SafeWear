@@ -1,3 +1,7 @@
+# ========================================================================
+# TỔNG QUAN: trang đăng nhập và xử lý form đăng nhập
+# login_page() trả HTML trang đăng nhập; login_submit() kiểm form rồi cấp cookie phiên.
+# ========================================================================
 import asyncio
 import base64
 import hashlib

@@ -1,3 +1,8 @@
+// ========================================================================
+// TỔNG QUAN: khai báo phần lõi dùng chung của bo ngực
+// Khai báo cấu trúc dữ liệu (header khung, snapshot, đặc trưng IMU, nhật ký, nút bấm) và hàm
+// trong node_core.c. Relay dùng bản sao y hệt file này để kiểm CRC và đọc khung.
+// ========================================================================
 #ifndef SAFEWEAR_NODE_CORE_H
 #define SAFEWEAR_NODE_CORE_H
 #include <stdbool.h>

@@ -1,3 +1,11 @@
+// ========================================================================
+// TỔNG QUAN: bám nhịp tim bằng phổ tần số
+// Ý tưởng: nhịp tim là tần số trội trong tín hiệu đã lọc.
+//   1. Giảm mẫu còn 12,5 Hz, nhân cửa sổ Hann.
+//   2. Goertzel: tính năng lượng tại từng nhịp 40..180 bpm (bước 1 bpm).
+//   3. Lần đầu: chỉ nhận khi đỉnh phổ khớp HR của tự tương quan trong 6 bpm.
+//   4. Các lần sau: đi theo đỉnh gần nhất trong ±12 bpm; 10 s không bám được thì bỏ.
+// ========================================================================
 #include "hr_tracker.h"
 #include <math.h>
 

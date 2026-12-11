@@ -1,4 +1,10 @@
 #ifndef SW_MINUTE_SUMMARY_H
+// ========================================================================
+// TỔNG QUAN: rút gọn bền vững cho bản tổng hợp 1 phút
+// sw_minute_robust: trung vị -> MAD (độ lệch tuyệt đối trung vị) -> bỏ giá trị lệch quá
+// max(tol, 3*1,4826*MAD) -> trung bình phần còn lại.
+// sw_minute_prefer_live: khi nào hiện số tức thời thay cho số tổng hợp (HR đổi nhanh).
+// ========================================================================
 #define SW_MINUTE_SUMMARY_H
 #include <stdint.h>
 

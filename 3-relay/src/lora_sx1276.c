@@ -1,6 +1,11 @@
 /* SafeWear adaptation 2026-10-15: SPI fault propagation; bounded SPI timeout. */
 // Copyright (c) Konstantin Belyalov. All rights reserved.
 // Licensed under the MIT license.
+// ========================================================================
+// TỔNG QUAN: driver module LoRa SX1276/Ra-02 (Konstantin Belyalov, MIT)
+// [SafeWear thêm chú thích tiếng Việt; mã gốc chỉ sửa phần báo lỗi SPI như dòng đầu file.]
+// Đọc/ghi thanh ghi qua SPI, đặt tần số, SF, băng thông, công suất; gửi và nhận gói.
+// ========================================================================
 #include "lora_sx1276.h"
 #include <stdio.h>
 
@@ -629,6 +634,7 @@ static uint8_t lora_send_packet_base(lora_sx1276 *lora, uint8_t *data, uint8_t d
   return LORA_OK;
 }
 
+// ► [SafeWear] Ghi dữ liệu vào FIFO của module rồi chuyển sang chế độ phát.
 uint8_t lora_send_packet(lora_sx1276 *lora, uint8_t *data, uint8_t data_len)
 {
   return lora_send_packet_base(lora, data, data_len, TRANSFER_MODE_BLOCKING);
@@ -766,6 +772,7 @@ done:
   return len;
 }
 
+// ► [SafeWear] Đọc gói vừa nhận từ FIFO; báo lỗi nếu CRC sai.
 uint8_t lora_receive_packet(lora_sx1276 *lora, uint8_t *buffer, uint8_t buffer_len, uint8_t *error)
 {
   return lora_receive_packet_base(lora, buffer, buffer_len, error, TRANSFER_MODE_BLOCKING);
@@ -827,6 +834,7 @@ void lora_clear_interrupt_rx_all(lora_sx1276 *lora)
   write_register(lora, REG_IRQ_FLAGS, IRQ_FLAGS_RX_ALL);
 }
 
+// ► [SafeWear] Khởi tạo module với tần số, SF, băng thông, công suất cho trước.
 uint8_t  lora_init_ex(lora_sx1276 *lora, SPI_HandleTypeDef *spi, GPIO_TypeDef *nss_port,
                    uint16_t nss_pin, uint64_t freq, uint8_t sf, uint64_t bw, uint8_t tx_power, uint8_t tx_power_mode)
 {

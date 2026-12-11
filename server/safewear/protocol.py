@@ -1,3 +1,12 @@
+# ========================================================================
+# TỔNG QUAN: giải mã khung nhị phân (bản Python của protocol-v1)
+# Khớp từng byte với firmware (node_core.c) và tai-lieu/protocol-v1.md.
+#   Flags      : các cờ trạng thái trong snapshot (HR hợp lệ, đang ngã, đang SOS, mô phỏng, ...)
+#   EventCode  : FALL_SUSPECT, MANUAL_SOS, LOCAL_CLEAR, VITAL_ALERT
+#   decode_frame: bytes -> Frame (kiểm độ dài, CRC, phiên bản, giá trị hợp lý)
+#   decode_line : một dòng JSON từ gateway -> (thông tin, Frame)
+#   encode_*    : tạo khung giả cho chế độ demo và cho test
+# ========================================================================
 from dataclasses import dataclass
 from enum import IntEnum, IntFlag
 import json
@@ -42,6 +51,7 @@ SNAPSHOT = struct.Struct("<10H2I2B10hH")
 UNKNOWN = 65535
 
 
+# ► Cùng CRC16 CCITT-FALSE như firmware; khác là khung hỏng.
 def crc16(data: bytes) -> int:
     crc = 0xFFFF
     for value in data:
@@ -66,6 +76,8 @@ class Frame:
         return f"{self.node_id}:{self.boot_id}:{self.sequence}"
 
 
+# ► Giải mã một khung: độ dài 20 hoặc 70, đúng CRC, header hợp lệ, rồi tách trường theo loại
+#   (snapshot / event / ppg). Sai ở đâu thì ném ProtocolError, khung bị bỏ.
 def decode_frame(raw: bytes) -> Frame:
     if len(raw) not in (20, 70):
         raise ProtocolError("Độ dài khung không hợp lệ")
@@ -155,6 +167,7 @@ def encode_ppg(node=1, boot=1, sequence=1, uptime_ms=0, *, flags=0,
     return raw
 
 
+# ► Đọc một dòng JSON của gateway: "rx" (có khung), "heartbeat" hoặc "diagnostic"; kiểm từng trường.
 def decode_line(line: bytes) -> tuple[dict, Frame | None]:
     if len(line) > 512:
         raise ProtocolError("Dòng USB quá dài")
@@ -199,6 +212,7 @@ def _finite_float(value):
     return result
 
 
+# ► Ghép byte từ cổng serial thành từng dòng; dòng dài quá 512 byte bị bỏ cả dòng.
 class LineFramer:
     """Giới hạn bộ nhớ: bỏ cả dòng quá dài thay vì đọc phần đuôi của nó."""
 

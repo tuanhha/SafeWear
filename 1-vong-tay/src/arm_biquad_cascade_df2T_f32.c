@@ -139,6 +139,8 @@
 
 
 LOW_OPTIMIZATION_ENTER
+// ► [SafeWear thêm chú thích tiếng Việt] Hàm lọc IIR của ARM CMSIS-DSP (Apache-2.0):
+//   chạy chuỗi các khâu lọc bậc 2 (biquad) trên mảng mẫu. ppg_bandpass.c dùng hàm này.
 void arm_biquad_cascade_df2T_f32(
 const arm_biquad_cascade_df2T_instance_f32 * S,
 float32_t * pSrc,

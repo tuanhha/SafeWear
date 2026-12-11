@@ -1,3 +1,19 @@
+// ========================================================================
+// TỔNG QUAN: chương trình chính của VÒNG TAY (ESP32-C3)
+// Việc của vòng tay: đo nhịp tim (HR) và SpO2 bằng cảm biến quang MAX30102, hiện lên
+// OLED, và phát số đo qua BLE cho bo ngực mỗi 1 s.
+//
+// Đường đi của dữ liệu trong file này:
+//   MAX30102 --I2C--> ppgPoll() đọc FIFO (25 mẫu/s, mỗi mẫu có kênh đỏ + hồng ngoại IR)
+//     -> ppgPush() đưa mẫu vào cửa sổ trượt (spo2_measurement.c)
+//     -> ppgCalculate() lấy kết quả mỗi ~1 s, quyết định nhận hay bỏ, giữ số tốt gần nhất
+//     -> minuteService() tổng hợp 60 s (trung vị, bỏ ngoại lai) cho số ổn định
+//     -> oledService() vẽ màn hình, advertise() phát gói BLE 25 byte
+//
+// Bắt đầu đọc từ setup() và loop() ở cuối file.
+// Ký hiệu: HR lưu x10 (725 = 72,5 bpm), SpO2 lưu x100 (9750 = 97,50 %),
+// 65535 (UNKNOWN) = chưa có số.
+// ========================================================================
 #include <Arduino.h>
 #include <Wire.h>
 #include <BLEDevice.h>
@@ -45,6 +61,8 @@ static uint32_t totalSamples = 0, calculationUs = 0;
 // Đo tốc độ thật từ các lần đọc FIFO liên tục rồi chỉnh lại HR (không chỉnh SpO2: R không phụ thuộc tốc độ).
 static uint32_t rateReadMs = 0, rateSpanMs = 0, rateSamples = 0;
 static bool rateCounting = false;
+// ► Tốc độ lấy mẫu thật của MAX30102, đo từ số mẫu đọc được trong >= 20 s.
+//   Dùng để chỉnh lại HR vì thuật toán giả định đúng 25 Hz.
 static float sampleRateHz() {
   if (rateSpanMs < 20000) return 25.0f;
   float fs = rateSamples * 1000.0f / rateSpanMs;
@@ -96,6 +114,7 @@ static bool heldHrValid = false;
 RTC_NOINIT_ATTR static uint16_t rtcHr, rtcSpo2;
 RTC_NOINIT_ATTR static uint32_t rtcCheck;
 static uint32_t rtcWord(uint16_t h, uint16_t s) { return 0xA5C30000UL ^ ((uint32_t)h << 16) ^ s ^ 0x5A5AUL; }
+// ► Chép HR/SpO2 đang giữ vào RAM RTC (không bị xóa khi reset mềm) để bật lại vẫn còn số.
 static void rtcSave() {
   rtcHr = heldHrValid ? heldHr : 0;
   rtcSpo2 = heldSpo2Valid ? heldSpo2 : 0;
@@ -106,6 +125,7 @@ static void applyProfileLeds() {
   exposure.red = LED_PAIRS[ledPair][0];
   exposure.ir = LED_PAIRS[ledPair][1];
 }
+// ► Ghi / đọc thanh ghi của MAX30102 qua I2C (địa chỉ 0x57). Trả false nếu cảm biến không trả lời.
 static bool writeReg(uint8_t reg, uint8_t v) {
   Wire.beginTransmission(MAX_ADDR);
   Wire.write(reg);
@@ -121,6 +141,7 @@ static bool readRegs(uint8_t reg, uint8_t *d, size_t n) {
   return true;
 }
 static void ppgInvalidate() { hrValid = spo2Valid = false; hr = spo2 = UNKNOWN; }
+// ► Bắt đầu lại phép đo: bỏ kết quả tức thời và cửa sổ mẫu, nhưng GIỮ số tốt gần nhất.
 static void ppgReset(uint32_t reason = SW_BENCH_SPO2_WARMUP) {
   lastPpgMs = 0;
   ppgGap = true;
@@ -136,6 +157,8 @@ static void ppgLoss(uint16_t n, uint32_t reason) {
   ppgReset(reason);
 }
 static bool fifoReset() { return writeReg(0x04, 0) && writeReg(0x05, 0) && writeReg(0x06, 0); }
+// ► Cấu hình MAX30102: kiểm mã chip (0x15), xóa FIFO, lấy trung bình 16 mẫu ở 400 Hz
+//   -> 25 mẫu/s, đặt dòng LED đỏ/IR, bật chế độ SpO2 (đo cả hai kênh).
 static bool maxConfigure() {
   uint8_t id = 0;
   if (!readRegs(0xFF, &id, 1) || id != 0x15) return false;
@@ -151,6 +174,9 @@ static bool maxConfigure() {
   settleUntil = maxActivityMs + 500;
   return ok;
 }
+// ► Xử lý một mẫu (đỏ, IR) vừa đọc: bỏ qua trong 500 ms đầu khi LED đang ổn định,
+//   in ra USB nếu đang bật chế độ thô 'R', đếm để đo tốc độ lấy mẫu thật,
+//   rồi đưa vào cửa sổ đo (sw_bench_spo2_push).
 static void ppgPush(uint32_t r, uint32_t ir) {
   if ((int32_t)(lastPpgMs - settleUntil) < 0) return;
   if (rawEnabled && (int32_t)(lastPpgMs - rawUntil) < 0) {
@@ -173,6 +199,7 @@ static void ppgPush(uint32_t r, uint32_t ir) {
   ++totalSamples;
   lastIr = ir;
 }
+// ► Tự chỉnh độ sáng LED. Đang TẮT (AUTO_EXPOSURE = false), giữ lại để thử sau.
 static bool tuneExposure(uint32_t now) {
   if (!AUTO_EXPOSURE) return true;
   const sw_bench_spo2_result *s = sw_bench_spo2_get();
@@ -196,6 +223,11 @@ static bool tuneExposure(uint32_t now) {
                 (unsigned long)exposure.changes, ok ? 1 : 0);
   return ok;
 }
+// ► Đọc cảm biến (gọi mỗi 20 ms):
+//   1. Đọc con trỏ ghi/đọc của FIFO để biết có bao nhiêu mẫu mới; tràn FIFO thì ghi nhận mất mẫu.
+//   2. Quá 200 ms không có mẫu mới -> coi là lỗi cảm biến.
+//   3. Mỗi mẫu 6 byte: 3 byte đỏ + 3 byte IR (18 bit) -> ppgPush().
+//   4. Lỗi I2C -> maxOk = false, thử cấu hình lại sau 1 s.
 static void ppgPoll(uint32_t now) {
   uint8_t ptr[3];
   uint8_t count;
@@ -245,6 +277,8 @@ fault:
 // lúc đang đeo vòng (log c3-ntfy-20261210T200431Z: AC IR 2240 lúc đeo, ~60 khi ngồi) không thể
 // thành mức nghỉ; trước đây cửa sổ đạt đầu tiên đặt mức này bất kể lớn nhỏ.
 static float restIrAcX100 = 0;
+// ► Học biên độ dao động (AC) của kênh IR lúc tay yên. Cửa sổ có AC lớn gấp 3 lần mức này
+//   (irAcAbnormal) là do cử động chứ không phải mạch đập.
 static void restIrAcLearn(uint32_t ac) {
   if (!ac) return;
   if (restIrAcX100 <= 0) restIrAcX100 = ac;
@@ -259,6 +293,7 @@ static bool irAcAbnormal(const sw_bench_spo2_result *s) {
 // 150-270, rồi 53 < 3 lần mức nghỉ) trong khi HR thật là 77-80.
 static const uint32_t HR_MOTION_HOLDOFF_MS = 8000;
 static uint32_t lastMotionMs = 0;
+// ► Cửa sổ có dùng được cho HR không: không có chuyển động, và đã qua 8 s kể từ lần cử động gần nhất.
 static bool hrWindowUsable(const sw_bench_spo2_result *s, uint32_t now) {
   if (s->reason == SW_BENCH_SPO2_MOTION || irAcAbnormal(s)) {
     lastMotionMs = now ? now : 1;
@@ -276,6 +311,7 @@ static const uint32_t SPO2_SETTLE_MS = 30000, SPO2_DROP_WINDOW_MS = 15000;
 static const uint8_t SPO2_DROP_CONFIRM = 3;
 static uint32_t wornSinceMs = 0, spo2DropFirstMs = 0;
 static uint8_t spo2DropN = 0;
+// ► Cửa sổ có dùng được cho SpO2 không: đã đeo liên tục >= 30 s và AC của IR bình thường.
 static bool spo2WindowUsable(const sw_bench_spo2_result *s, uint32_t now) {
   if (!wornSinceMs || now - wornSinceMs < SPO2_SETTLE_MS) return false;
   return !irAcAbnormal(s);
@@ -302,6 +338,7 @@ static bool minuteDisturbed = false;  // ô 10 s gần nhất bị nhiễu (dòn
 static uint16_t bleMinHr = SW_MINUTE_UNKNOWN, bleMinSpo2 = SW_MINUTE_UNKNOWN;
 static uint32_t bleMinHrMs = 0, bleMinSpo2Ms = 0, bleMinuteMs = 0;
 static bool bleMinHrValid = false, bleMinSpo2Valid = false;
+// ► Các hàm nhỏ quản lý 6 ô x 10 s của bản tổng hợp 60 s: xóa, thêm HR, thêm SpO2, đếm số lần tính.
 static void summaryClear() { memset(slots, 0, sizeof slots); minuteDisturbed = false; }
 static void summaryPushHr(uint16_t v) { SummarySlot &c = slots[slotCur]; if (c.hrN < SLOT_CAP) c.hr[c.hrN++] = v; }
 static void summaryPushSpo2(uint16_t v) { SummarySlot &c = slots[slotCur]; if (c.spN < SLOT_CAP) c.sp[c.spN++] = v; }
@@ -310,6 +347,11 @@ static void summaryCount(bool aperiodic) {
   if (c.calcs < 255) c.calcs++;
   if (aperiodic && c.aper < 255) c.aper++;
 }
+// ► Tổng hợp 60 s, tính lại mỗi 10 s:
+//   1. Chuyển sang ô 10 s mới; ô có >= 45 % lần tính "không tuần hoàn" là ô nhiễu, bị bỏ.
+//   2. Gom giá trị các ô còn lại -> sw_minute_robust(): trung vị, loại ngoại lai theo MAD.
+//   3. Đủ dữ liệu (HR >= 10 giá trị, SpO2 >= 1) thì cập nhật số tổng hợp; thiếu thì giữ số cũ.
+//   4. Mỗi 60 s đánh dấu một "phút" mới cho gói BLE (bo ngực dùng để xét sinh hiệu).
 static void minuteService(uint32_t now) {
   if (!minuteStartMs) minuteStartMs = now ? now : 1;
   if (now - minuteStartMs < SUMMARY_STEP_MS) return;
@@ -351,6 +393,13 @@ static void minuteService(uint32_t now) {
   minuteStartMs = now;
   minuteRedraw = true;  // hiện bản tổng hợp mới ở lần vẽ OLED kế tiếp
 }
+// ► Nhận kết quả đo (khoảng 1 lần/s) và quyết định hiển thị gì:
+//   1. sw_bench_spo2_poll() tính HR/SpO2 trên cửa sổ 8 s gần nhất.
+//   2. Không chạm da hoặc tín hiệu bão hòa -> xóa số đang giữ.
+//   3. HR hợp lệ và hrWindowUsable -> chỉnh theo tốc độ mẫu thật, cộng bù +3 bpm, lưu làm số giữ.
+//   4. SpO2 hợp lệ và spo2WindowUsable -> cộng bù +2 % (trần 99 %), lưu làm số giữ.
+//   5. Có 3 lần "bằng chứng SpO2 giảm" trong 15 s -> bỏ số SpO2 đang giữ (có thể giảm thật).
+//   6. rtcSave() để số không mất khi reset.
 static void ppgCalculate(uint32_t now) {
   if (!maxOk || !lastPpgMs || now - lastPpgMs > 160) {
     ppgInvalidate();
@@ -432,6 +481,7 @@ static void ppgCalculate(uint32_t now) {
   rtcSave();
 }
 
+// ► Đổi mã lý do (spo2_measurement.h) thành chữ ngắn để in log qua USB.
 static const char *qualityReason(uint32_t reason) {
   switch (reason) {
     case SW_BENCH_SPO2_WARMUP: return "warmup";
@@ -467,6 +517,9 @@ static uint16_t ageMs(uint32_t now, uint32_t at) {
   return a > 65534U ? 65534U : (uint16_t)a;  // 65535 nghĩa là UNKNOWN trên gói tin
 }
 
+// ► Phát gói BLE 25 byte mỗi 1 s (bố cục trong wrist_ble.h): HR và SpO2 ĐANG HIỆN trên OLED
+//   kèm tuổi của số đo, cờ trạng thái, số mẫu mất, mức DC của IR, bản tổng hợp 1 phút.
+//   Đồng thời in dòng ADV/PPG qua USB để theo dõi.
 static void advertise(uint32_t now) {
   bool fresh = maxOk && lastPpgMs && now - lastPpgMs <= 160;
   bool hv = hrValid && fresh && now - hrMs <= 2000;
@@ -542,6 +595,7 @@ static uint8_t oledShown = 0xFF;
 // thời gian). Vẫn bị xóa khi mất tiếp xúc / bão hòa và theo quy tắc giảm SpO2, và dòng trạng thái
 // nhắc giữ yên tay khi không có số mới nào được chấp nhận trong OLED_FRESH_MS.
 static const uint32_t OLED_FRESH_MS = 60000;
+// ► Có số HR / SpO2 đang giữ để hiện không (cảm biến còn chạy và vừa có mẫu trong 160 ms).
 static bool oledHrHeld(uint32_t now) {
   return heldHrValid && maxOk && lastPpgMs && now - lastPpgMs <= 160;
 }
@@ -569,6 +623,8 @@ static bool shownSpo2(uint32_t now, uint16_t *v, bool *summary) {
   if (oledSpo2Held(now)) { *v = heldSpo2; return true; }
   return false;
 }
+// ► Dòng trạng thái trên OLED: DANG DO (chưa có số), CANH BAO (HR < 50 hoặc > 100, SpO2 < 90),
+//   hoặc nhắc NGUNG DI CHUYEN khi cử động làm hỏng phép đo.
 static OledStatus oledStatus(uint32_t now) {
   if (!maxOk) return OLED_ALERT;
   uint32_t reason = sw_bench_spo2_get()->reason;
@@ -587,6 +643,7 @@ static OledStatus oledStatus(uint32_t now) {
   return OLED_STILL;
 }
 
+// ► Vẽ toàn bộ màn hình vào bộ đệm: số HR, số SpO2, dòng trạng thái.
 static void oledCompose(uint32_t now) {
   uint16_t hrV = 0, spV = 0;
   bool hrSum, spSum;
@@ -621,6 +678,7 @@ static void oledCompose(uint32_t now) {
   oledPage = 0;
 }
 
+// ► Số hiện trên màn hình có thay đổi lớn không; có thì vẽ lại sớm, không đợi đủ 10 s.
 static bool oledBigChange(uint32_t now) {
   uint16_t hrV = 0, spV = 0;
   bool hrSum, spSum;
@@ -630,6 +688,8 @@ static bool oledBigChange(uint32_t now) {
   return spOk && (spV > oledDrawnSpo2 ? spV - oledDrawnSpo2 : oledDrawnSpo2 - spV) >= OLED_BIG_SPO2_CENTI;
 }
 
+// ► Cập nhật OLED: vẽ lại mỗi 10 s, hoặc sớm hơn khi trạng thái hay số đổi lớn.
+//   Mỗi lần gọi chỉ gửi 1 trang 8 dòng điểm ảnh để không chặn việc đọc cảm biến quá lâu.
 static void oledService(uint32_t now) {
   bool due = (int32_t)(now - oledNext) >= 0 || minuteRedraw;
   bool early = now - oledLast >= OLED_STATUS_MIN_MS && oledPage >= 8;
@@ -661,6 +721,7 @@ static void oledService(uint32_t now) {
 // lưu trong bộ nhớ RTC (còn qua reset phần mềm/watchdog/sụt áp, không còn khi mất điện) được in ra
 // và hiện ở màn hình khởi động, để đọc được trên OLED cả khi không cắm USB.
 RTC_NOINIT_ATTR static uint32_t bootMagic, bootCount;
+// ► Đổi lý do khởi động lại của ESP32 thành chữ để in log.
 static const char *resetName(esp_reset_reason_t r) {
   switch (r) {
     case ESP_RST_POWERON: return "POWERON";
@@ -676,6 +737,8 @@ static const char *resetName(esp_reset_reason_t r) {
   }
 }
 
+// ► Chạy một lần khi cấp điện: khôi phục số từ RAM RTC, hiện màn hình khởi động, bật I2C
+//   (SDA chân 0, SCL chân 1), cấu hình MAX30102, khởi tạo BLE tên "SW-WRIST" và bắt đầu phát.
 void setup() {
   pinMode(LED_PIN, OUTPUT);
   digitalWrite(LED_PIN, HIGH);
@@ -719,6 +782,10 @@ void setup() {
   adv->setMaxInterval(0xA0);
 }
 
+// ► Lặp mãi:
+//   - Lệnh qua USB: 'R' in dữ liệu thô 60 s, 'r' dừng, '0'..'5' chọn cặp dòng LED.
+//   - Mỗi 20 ms: ppgPoll -> ppgCalculate -> minuteService -> oledService.
+//   - Mỗi 1 s: advertise() phát gói BLE và nháy LED.
 void loop() {
   static uint32_t nextPoll = 0, nextAdv = 0;
   uint32_t now = millis();

@@ -1,3 +1,14 @@
+# ========================================================================
+# TỔNG QUAN: ứng dụng web FastAPI: điểm khởi động server
+# create_app() lắp mọi phần: Store (SQLite), Receiver (xử lý khung), nguồn dữ liệu
+# (DemoSource khi --demo, SerialSource khi --serial COMx), các đường dẫn web:
+#   GET  /             trang web (web/index.html)
+#   GET  /api/latest   trạng thái hiện tại (người đeo, cảnh báo, chẩn đoán)
+#   POST /api/events/{id}/ack | resolve   người trực tiếp nhận / xử lý xong cảnh báo
+#   WS   /ws           WebSocket đẩy trạng thái mỗi 1 s cho web
+#   POST /api/demo/action   nút điều khiển chế độ mô phỏng
+# main() đọc tham số dòng lệnh rồi chạy uvicorn.
+# ========================================================================
 import argparse
 import asyncio
 from contextlib import asynccontextmanager, suppress
@@ -86,6 +97,8 @@ def create_app(db_path=None, demo=False, serial_port=None, model_path=None,*,
                          limit: int = Query(100, ge=1, le=1000)):
         return {"experimental": True, "readings": store.bp_readings(node_id, limit)}
 
+    # ► Lớp kiểm tra cho MỌI yêu cầu: đòi đăng nhập nếu có mật khẩu, chỉ nhận thao tác POST
+    #   từ chính trang web (chống trang lạ gửi hộ), thêm header bảo mật.
     @app.middleware("http")
     async def local_mutations(request: Request, call_next):
         is_ingest = request.url.path == INGEST_PATH
@@ -152,6 +165,7 @@ def create_app(db_path=None, demo=False, serial_port=None, model_path=None,*,
     async def health():
         return {"status": "ok", "mode": mode}
 
+    # ► Trả toàn bộ trạng thái hiện tại; web gọi một lần lúc mở trang.
     @app.get("/api/latest")
     async def latest():
         return receiver.state()
@@ -160,6 +174,7 @@ def create_app(db_path=None, demo=False, serial_port=None, model_path=None,*,
     async def events():
         return {"events": receiver.events()}
 
+    # ► Người trực bấm "Tiếp nhận" / "Đã xử lý" trên web; lưu vào DB và báo gateway tắt còi.
     @app.post("/api/events/{event_id}/{action}")
     async def operator(event_id: str, action: str):
         if action not in ("ack", "resolve") or not re.fullmatch(r"\d{1,5}:\d{1,10}:\d{1,10}", event_id):
@@ -182,6 +197,7 @@ def create_app(db_path=None, demo=False, serial_port=None, model_path=None,*,
             raise HTTPException(400, "Tình huống mô phỏng không hợp lệ") from exc
         return receiver.state()
 
+    # ► Kênh trực tiếp: mỗi 1 s gửi receiver.state() cho trình duyệt.
     @app.websocket("/ws")
     async def live(ws: WebSocket):
         host = ws.headers.get("host","").split(":",1)[0].lower()
@@ -205,6 +221,7 @@ def create_app(db_path=None, demo=False, serial_port=None, model_path=None,*,
     return app
 
 
+# ► Chạy từ dòng lệnh: python -m safewear.app --demo  hoặc  --serial COM5.
 def main():
     import uvicorn
     parser = argparse.ArgumentParser(description="SafeWear local receiver")
