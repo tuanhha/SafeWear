@@ -1,14 +1,8 @@
-// SafeWear wrist (ESP32-C3 SuperMini + MAX30102).
-// Acquisition adapted from node/src/sensors.c (rsecss/helmet aefdb2b,
-// Apache-2.0). Earlier wrist acquisition: 200 Hz/average8 -> 25 pairs/s.
-// Processing reuses the
-// earlier 8 s RF/bandpass/spectral tracker and bounded candidate history.
-// There is no wrist IMU; periodic motion can still defeat optical-only gates.
 #include <Arduino.h>
 #include <Wire.h>
 #include <BLEDevice.h>
 #include <BLEAdvertising.h>
-#include <U8g2lib.h>  // olikraus/U8g2 2.36.18, BSD-2-Clause
+#include <U8g2lib.h>  // olikraus/U8g2 2.36.18, giấy phép BSD-2-Clause
 #include <math.h>
 #include <esp_system.h>
 #include <string.h>
@@ -20,23 +14,23 @@ extern "C" {
 #include "minute_summary.h"
 }
 
-static const int SDA_PIN = 0, SCL_PIN = 1, LED_PIN = 8;  // SuperMini blue LED, active low
+static const int SDA_PIN = 0, SCL_PIN = 1, LED_PIN = 8;  // LED xanh của SuperMini, tích cực mức thấp
 static const uint8_t MAX_ADDR = 0x57;
 static const uint16_t UNKNOWN = 65535;
-// Bounded exposure trial did not improve wrist coverage on 27 Nov. Keep the
-// earlier fixed acquisition profile for the next comparison.
+// Thử tự chỉnh độ sáng LED ngày 27/11 không tăng được tỷ lệ có số đo.
+// Giữ cấu hình thu cố định như trước để so sánh lần sau.
 static const bool AUTO_EXPOSURE = false;
-// LED current pairs for the LK87 sweep (ADC range fixed at 2048 nA; 0x20 = 6.4 mA, 0.2 mA/LSB).
-// A doubled-current/4096 nA "bright" profile was tried on 2026-12-10 and gave fewer accepted
-// windows with no accuracy gain, so it was dropped. USB '0'..'5' selects a pair and reconfigures
-// the MAX30102 (window, history and held values reset). Index 0 is the default.
+// Các cặp dòng LED dùng khi quét so với LK87 (dải ADC cố định 2048 nA; 0x20 = 6,4 mA, 0,2 mA/LSB).
+// Cấu hình "sáng" gấp đôi dòng/4096 nA thử ngày 2026-12-10 cho ít cửa sổ đạt hơn mà không
+// chính xác hơn nên đã bỏ. Gửi '0'..'5' qua USB để chọn cặp và cấu hình lại MAX30102
+// (xóa cửa sổ, lịch sử và giá trị đang giữ). Mặc định là cặp 0.
 static const uint8_t LED_PAIRS[][2] = {
-    {0x20, 0x18},  // 0: baseline, DC ~180k red / ~160k IR (about 65% of full scale)
-    {0x18, 0x18},  // 1: red lowered
-    {0x20, 0x10},  // 2: IR lowered
-    {0x18, 0x12},  // 3: both lowered 25%
-    {0x24, 0x1C},  // 4: both raised ~15%, DC estimate ~200k / ~185k (clip at 250k)
-    {0x10, 0x0C},  // 5: half current
+    {0x20, 0x18},  // 0: cơ bản, DC ~180k đỏ / ~160k IR (khoảng 65 % toàn thang)
+    {0x18, 0x18},  // 1: giảm đỏ
+    {0x20, 0x10},  // 2: giảm IR
+    {0x18, 0x12},  // 3: giảm cả hai 25 %
+    {0x24, 0x1C},  // 4: tăng cả hai ~15 %, DC ước tính ~200k / ~185k (bão hòa ở 250k)
+    {0x10, 0x0C},  // 5: nửa dòng
 };
 static const uint8_t LED_PAIR_COUNT = sizeof(LED_PAIRS) / sizeof(LED_PAIRS[0]);
 static uint8_t ledPair = 0;
@@ -46,9 +40,9 @@ static bool maxOk = false, ppgGap = true;
 static uint32_t maxRetry = 0, lastPpgMs = 0, maxActivityMs = 0;
 static uint16_t ppgLost = 0;
 static uint32_t totalSamples = 0, calculationUs = 0;
-// The RF algorithm assumes FS = 25 Hz, but this MAX30102's oscillator runs ~3% fast
-// (25.83-25.95 samples/s measured on 2026-12-10 logs), so its HR reads ~3% low.
-// Measure the real rate from continuous FIFO reads and rescale HR (not SpO2: R is rate-free).
+// Thuật toán RF giả định FS = 25 Hz, nhưng bộ dao động của MAX30102 này chạy nhanh ~3 %
+// (đo được 25,83-25,95 mẫu/s trong log 2026-12-10), nên HR bị đọc thấp ~3 %.
+// Đo tốc độ thật từ các lần đọc FIFO liên tục rồi chỉnh lại HR (không chỉnh SpO2: R không phụ thuộc tốc độ).
 static uint32_t rateReadMs = 0, rateSpanMs = 0, rateSamples = 0;
 static bool rateCounting = false;
 static float sampleRateHz() {
@@ -64,41 +58,41 @@ static uint16_t hr = UNKNOWN, spo2 = UNKNOWN;
 static uint32_t hrMs = 0, spo2Ms = 0;
 static bool hrValid = false, spo2Valid = false;
 static uint32_t lastIr = 0;
-// Workers rarely hold still long enough for a fresh SpO2. Advertise the last
-// qualified value with its true age for up to this long (u16 ms on the wire);
-// contact loss or a sensor fault drops it.
+// Người lao động ít khi đứng yên đủ lâu để có SpO2 mới. Phát giá trị đạt gần nhất
+// kèm tuổi thật của nó trong tối đa khoảng thời gian này (u16 ms trên gói BLE);
+// mất tiếp xúc hoặc lỗi cảm biến thì bỏ.
 static const uint32_t SPO2_HOLD_MS = 60000;
-// The OLED keeps the last valid HR/SpO2 with no time limit (see oledHrHeld); BLE keeps SPO2_HOLD_MS.
-// User-requested wrist SpO2 offset (2026-12-11). Accepted wrist values read low against the LK87
-// fingertip reference on 2026-12-10: -2.2 (n=15), -1.4 (n=8), about -5 (n=13); weighted mean -3.0.
-// Calibrated only in the 95-99 % range: the offset is unverified for low SpO2.
-// Gates and the drop detection keep working on the uncorrected algorithm value.
-// SpO2 offset +2 (user 2026-12-11, was +3): with +3, 258/273 accepted windows sat at the 99 cap.
-// HR offset +3 bpm (user 2026-12-11; was 0, then +2, +5): the LK87 comparison that set 0 was made
-// before the enclosure and with the old (since replaced) sensor; re-validate on the new build.
+// OLED giữ HR/SpO2 hợp lệ gần nhất không giới hạn thời gian (xem oledHrHeld); BLE giữ trong SPO2_HOLD_MS.
+// Bù SpO2 cho vòng tay theo yêu cầu (2026-12-11). Giá trị vòng tay đọc thấp hơn máy kẹp ngón LK87
+// ngày 2026-12-10: -2,2 (n=15), -1,4 (n=8), khoảng -5 (n=13); trung bình có trọng số -3,0.
+// Chỉ hiệu chỉnh trong dải 95-99 %: độ bù chưa được kiểm chứng khi SpO2 thấp.
+// Các cổng lọc và phát hiện giảm vẫn chạy trên giá trị gốc chưa bù.
+// Bù SpO2 +2 (2026-12-11, trước là +3): với +3 thì 258/273 cửa sổ đạt bị kẹt ở trần 99.
+// Bù HR +3 bpm (2026-12-11; trước là 0, rồi +2, +5): lần so LK87 cho ra 0 được làm
+// trước khi có vỏ và với cảm biến cũ (đã thay); cần kiểm lại trên bản mới.
 static const uint16_t SPO2_OFFSET_CENTI = 200, SPO2_MAX_CENTI = 9900, HR_OFFSET_X10 = 30;
 static uint16_t spo2Calibrated(uint32_t centi) {
   uint32_t v = centi + SPO2_OFFSET_CENTI;
-  // Upper limit 99 % (user 2026-12-11): the offset must not push readings to 100 %.
+  // Trần 99 % (2026-12-11): độ bù không được đẩy số đo lên 100 %.
   return (uint16_t)(v > SPO2_MAX_CENTI ? SPO2_MAX_CENTI : v);
 }
-// Alert limits for the OLED status: SITTING/REST profile (user 2026-12-11: only seated use for now;
-// the wrist has no IMU, so it cannot tell activity). Screening defaults, not clinical limits:
-//   HR  < 50 alert | 50-59 low-normal | 60-100 normal (AHA resting range) | > 100 alert at rest
-//   SpO2 >= 95 normal | 90-94 watch | < 90 alert (hypoxemia; user chose the medical limits 2026-12-11)
-// Activity-dependent zones need the chest IMU (VITAL_ALERT fusion uses HR > 120 when still).
+// Ngưỡng cảnh báo cho dòng trạng thái OLED: hồ sơ NGỒI/NGHỈ (2026-12-11: hiện chỉ dùng khi ngồi;
+// vòng tay không có IMU nên không biết người đang vận động). Ngưỡng sàng lọc, không phải ngưỡng lâm sàng:
+// HR  < 50 cảnh báo | 50-59 hơi thấp | 60-100 bình thường (dải nghỉ của AHA) | > 100 cảnh báo khi nghỉ
+// SpO2 >= 95 bình thường | 90-94 theo dõi | < 90 cảnh báo (thiếu oxy máu; theo ngưỡng y khoa)
+// Ngưỡng theo mức vận động cần IMU của bo ngực (hợp nhất VITAL_ALERT dùng HR > 120 khi nằm yên).
 static const uint16_t ALERT_SPO2_BELOW_CENTI = 9000, ALERT_HR_BELOW_X10 = 500, ALERT_HR_ABOVE_X10 = 1000;
 static uint16_t heldSpo2 = UNKNOWN;
 static uint32_t heldSpo2Ms = 0;
 static bool heldSpo2Valid = false;
-// Display only (BLE HR stays fresh-only): the last accepted HR, kept through motion for the same
-// 60 s as SpO2 and shown with its age. Contact loss, clipping or a sensor fault drops it.
+// Chỉ để hiển thị: HR được chấp nhận gần nhất, giữ qua lúc cử động trong cùng 60 s như SpO2
+// và hiện kèm tuổi. Mất tiếp xúc, bão hòa hoặc lỗi cảm biến thì bỏ.
 static uint16_t heldHr = UNKNOWN;
 static uint32_t heldHrMs = 0;
 static bool heldHrValid = false;
-// Shown values survive a chip reset (USB port open, watchdog, flash-less soft reset; not power-off):
-// mirrored into RTC memory after every calculation, restored at boot (user 2026-12-11: a reset
-// "mat luon SpO2"). A check word rejects garbage after power-on.
+// Giá trị đang hiện được giữ qua lần khởi động lại chip (mở cổng USB, watchdog, reset mềm; không phải mất điện):
+// chép vào bộ nhớ RTC sau mỗi lần tính và khôi phục khi khởi động (2026-12-11: reset làm
+// "mất luôn SpO2"). Một từ kiểm tra loại dữ liệu rác sau khi cấp điện.
 RTC_NOINIT_ATTR static uint16_t rtcHr, rtcSpo2;
 RTC_NOINIT_ATTR static uint32_t rtcCheck;
 static uint32_t rtcWord(uint16_t h, uint16_t s) { return 0xA5C30000UL ^ ((uint32_t)h << 16) ^ s ^ 0x5A5AUL; }
@@ -131,9 +125,9 @@ static void ppgReset(uint32_t reason = SW_BENCH_SPO2_WARMUP) {
   lastPpgMs = 0;
   ppgGap = true;
   ppgInvalidate();
-  // Held values survive a measurement restart (LED retune, FIFO overflow, bus/stale gap): the last
-  // good value stays until a newer good value replaces it (user 2026-12-11). Only skin-contact loss,
-  // clipping or drop evidence clear it (ppgCalculate).
+  // Giá trị đang giữ không mất khi khởi động lại phép đo (chỉnh LED, tràn FIFO, gián đoạn bus): giá trị
+  // tốt gần nhất được giữ đến khi có giá trị tốt mới hơn (2026-12-11). Chỉ mất tiếp xúc da,
+  // bão hòa hoặc bằng chứng giảm thật mới xóa nó (ppgCalculate).
   sw_bench_spo2_invalidate(reason);
 }
 static void ppgLoss(uint16_t n, uint32_t reason) {
@@ -146,10 +140,10 @@ static bool maxConfigure() {
   uint8_t id = 0;
   if (!readRegs(0xFF, &id, 1) || id != 0x15) return false;
   bool ok = writeReg(0x09, 0x80) && writeReg(0x02, 0) && writeReg(0x03, 0) && fifoReset() &&
-            writeReg(0x08, 0x80) &&                       // SMP_AVE 100 = average 16, no rollover
-            writeReg(0x0A, 0x0F) &&                       // 2048 nA, SR 400 Hz, 411 us 18 bit -> 25 pairs/s
+            writeReg(0x08, 0x80) &&                       // SMP_AVE 100 = trung bình 16 mẫu, không quay vòng
+            writeReg(0x0A, 0x0F) &&                       // 2048 nA, SR 400 Hz, 411 us 18 bit -> 25 cặp/s
             writeReg(0x0C, exposure.red) && writeReg(0x0D, exposure.ir) &&
-            writeReg(0x09, 0x03);                          // SpO2 mode
+            writeReg(0x09, 0x03);                          // chế độ SpO2
   uint8_t discard[2];
   if (ok) ok = readRegs(0x00, discard, 2);
   ppgReset();
@@ -164,12 +158,12 @@ static void ppgPush(uint32_t r, uint32_t ir) {
     int n = snprintf(line, sizeof(line), "RAW %lu %lu %lu %lu\n",
                      (unsigned long)totalSamples, (unsigned long)lastPpgMs,
                      (unsigned long)r, (unsigned long)ir);
-    // Diagnostics must not stall FIFO acquisition when the USB reader stops.
+    // In chẩn đoán không được làm nghẽn việc đọc FIFO khi máy tính ngừng đọc USB.
     if (Serial.availableForWrite() >= n) Serial.write((uint8_t *)line, n);
     else ++rawDropped;
   } else rawEnabled = false;
   sw_exposure_observe(&exposure, r, ir);
-  if (lastPpgMs != rateReadMs) {  // first sample of a new FIFO read
+  if (lastPpgMs != rateReadMs) {  // mẫu đầu tiên của một lần đọc FIFO mới
     rateCounting = rateReadMs && lastPpgMs - rateReadMs < 500;
     if (rateCounting) rateSpanMs += lastPpgMs - rateReadMs;
     rateReadMs = lastPpgMs;
@@ -191,9 +185,9 @@ static bool tuneExposure(uint32_t now) {
                             s->red_dc, s->ir_dc, s->red_ac_x100, s->ir_ac_x100,
                             &red, &ir)) return true;
   }
-  // Commit before I2C writes: recovery must reapply the desired currents.
+  // Ghi nhận trước khi ghi I2C: bước khôi phục phải áp lại đúng dòng LED mong muốn.
   sw_exposure_commit(&exposure, now, red, ir);
-  ppgReset();  // keeps held values (see ppgReset)
+  ppgReset();  // vẫn giữ giá trị đang giữ (xem ppgReset)
   bool ok = writeReg(0x09, 0x83) && writeReg(0x0C, red) &&
             writeReg(0x0D, ir) && fifoReset() && writeReg(0x09, 0x03) &&
             readRegs(0x0C, actual, 2) && actual[0] == red && actual[1] == ir;
@@ -242,14 +236,14 @@ fault:
   ppgLoss(1, SW_BENCH_SPO2_BUS);
   Serial.println("MAX30102 bus fault");
 }
-// HR during arm motion: the spectral tracker keeps reporting a rate from motion-dominated windows,
-// and those read low (2026-12-10 logs: motion windows HR median 69-72 vs 78-81 at rest, IR AC
-// 6-10x the resting level). Without an IMU the wrist cannot measure HR while the arm moves, so such
-// windows publish no new HR. restIrAcX100 tracks IR AC of accepted (still) windows; a window whose
-// IR AC exceeds 3x that is treated as motion even after the library's surge ring adapts to it.
-// Learning is asymmetric (2026-12-11): it falls fast and rises slowly, so the large amplitude while
-// the band is being put on (log c3-ntfy-20261210T200431Z: IR AC 2240 at fit-on, ~60 seated) cannot
-// become the resting level; before, the first accepted window seeded it whatever its size.
+// HR khi tay cử động: bộ bám phổ vẫn ra một nhịp từ cửa sổ bị chuyển động lấn át, và nhịp đó
+// thấp hơn thực tế (log 2026-12-10: cửa sổ chuyển động có HR trung vị 69-72 so với 78-81 khi nghỉ,
+// AC của IR gấp 6-10 lần lúc nghỉ). Không có IMU thì vòng tay không đo được HR khi tay đang cử động,
+// nên các cửa sổ đó không công bố HR mới. restIrAcX100 bám AC của IR ở các cửa sổ đạt (lúc yên);
+// cửa sổ có AC của IR lớn hơn 3 lần mức đó bị coi là chuyển động, kể cả khi bộ phát hiện tăng vọt
+// của thư viện đã thích nghi. Học bất đối xứng (2026-12-11): giảm nhanh, tăng chậm, nên biên độ lớn
+// lúc đang đeo vòng (log c3-ntfy-20261210T200431Z: AC IR 2240 lúc đeo, ~60 khi ngồi) không thể
+// thành mức nghỉ; trước đây cửa sổ đạt đầu tiên đặt mức này bất kể lớn nhỏ.
 static float restIrAcX100 = 0;
 static void restIrAcLearn(uint32_t ac) {
   if (!ac) return;
@@ -260,9 +254,9 @@ static void restIrAcLearn(uint32_t ac) {
 static bool irAcAbnormal(const sw_bench_spo2_result *s) {
   return restIrAcX100 > 0 && s->ir_ac_x100 > 3.0f * restIrAcX100;
 }
-// Motion hold-off (2026-12-11): an HR window is ~8 s of samples, so for 8 s after a motion window
-// it still holds the motion tail. Serial 03:49 showed live HR 63-66 right after motion (IR AC
-// 150-270, then 53 < 3x rest) while the real HR was 77-80.
+// Chờ sau chuyển động (2026-12-11): một cửa sổ HR dài ~8 s, nên trong 8 s sau cửa sổ chuyển động
+// nó vẫn còn đuôi chuyển động. Log lúc 03:49 cho HR tức thời 63-66 ngay sau khi cử động (AC IR
+// 150-270, rồi 53 < 3 lần mức nghỉ) trong khi HR thật là 77-80.
 static const uint32_t HR_MOTION_HOLDOFF_MS = 8000;
 static uint32_t lastMotionMs = 0;
 static bool hrWindowUsable(const sw_bench_spo2_result *s, uint32_t now) {
@@ -272,12 +266,12 @@ static bool hrWindowUsable(const sw_bench_spo2_result *s, uint32_t now) {
   }
   return !lastMotionMs || now - lastMotionMs >= HR_MOTION_HOLDOFF_MS;
 }
-// SpO2 changes over tens of seconds, not from one 1 s window to the next (user 2026-12-11). So:
-// - a new SpO2 is accepted only after SPO2_SETTLE_MS of continuous wear and with a normal IR AC
-//   (fit-on windows read 92-93 shown while settled ones read 95.6-97 in the same log);
-// - the hold is dropped only on SPO2_DROP_CONFIRM drop-evidence calculations with normal IR AC
-//   within SPO2_DROP_WINDOW_MS (one `confirm_change` during arm motion at 115.9 s wiped a held value).
-// Trade-off: a real drop during arm motion shows up later, once the arm is still.
+// SpO2 thay đổi trong vài chục giây, không phải từ cửa sổ 1 s này sang cửa sổ kế tiếp (2026-12-11). Nên:
+// - SpO2 mới chỉ được chấp nhận sau SPO2_SETTLE_MS đeo liên tục và với AC của IR bình thường
+// (cửa sổ lúc mới đeo cho 92-93 trong khi cửa sổ đã ổn định cho 95,6-97 trong cùng log);
+// - giá trị đang giữ chỉ bị bỏ khi có SPO2_DROP_CONFIRM lần tính cho bằng chứng giảm, với AC IR
+// bình thường, trong SPO2_DROP_WINDOW_MS (một lần `confirm_change` lúc tay cử động ở 115,9 s đã xóa mất số).
+// Đánh đổi: giảm thật khi tay đang cử động sẽ hiện muộn hơn, khi tay đã yên.
 static const uint32_t SPO2_SETTLE_MS = 30000, SPO2_DROP_WINDOW_MS = 15000;
 static const uint8_t SPO2_DROP_CONFIRM = 3;
 static uint32_t wornSinceMs = 0, spo2DropFirstMs = 0;
@@ -286,15 +280,15 @@ static bool spo2WindowUsable(const sw_bench_spo2_result *s, uint32_t now) {
   if (!wornSinceMs || now - wornSinceMs < SPO2_SETTLE_MS) return false;
   return !irAcAbnormal(s);
 }
-// Edge summary over a SLIDING 60 s window, recomputed every 10 s (user 2026-12-11: the fixed
-// 1-minute block kept e.g. 82/99 on screen for minutes). The window is 6 slots of 10 s; each slot
-// keeps its accepted HR / SpO2 values and its calculation / `aperiodic` counts. A slot with >= 45 %
-// aperiodic calculations (warm-up excluded) is "disturbed" and its values are left out; the rest
-// are reduced robustly (median, MAD outlier rejection, mean of the rest). HR needs >= 10 accepted
-// values in the window, SpO2 >= 1 (each already passed the correlation, ratio and drop gates).
-// Not enough values -> the previous good summary stays. 45 %: seated run 2026-12-11, bad minutes
-// 46-75 %, clean 16-44 % (thin margin, measured per minute, not per 10 s slot: re-validate).
-// BLE keeps a 60 s cadence (chest fusion treats each summary as one minute).
+// Tổng hợp tại thiết bị trên cửa sổ TRƯỢT 60 s, tính lại mỗi 10 s (2026-12-11: khối 1 phút cố định
+// làm số như 82/99 nằm trên màn hình nhiều phút). Cửa sổ gồm 6 ô 10 s; mỗi ô giữ các giá trị
+// HR / SpO2 được chấp nhận và số lần tính / số lần `aperiodic`. Ô có >= 45 % lần tính không tuần hoàn
+// (không tính lúc khởi động) là "bị nhiễu" và bị bỏ; phần còn lại được rút gọn bền vững
+// (trung vị, loại ngoại lai theo MAD, trung bình phần còn lại). HR cần >= 10 giá trị được chấp nhận
+// trong cửa sổ, SpO2 >= 1 (mỗi giá trị đã qua cổng tương quan, tỷ số và cổng giảm).
+// Không đủ giá trị -> giữ số tổng hợp tốt trước đó. Ngưỡng 45 %: lần ngồi đo 2026-12-11, phút xấu
+// 46-75 %, phút sạch 16-44 % (biên mỏng, đo theo phút chứ không theo ô 10 s: cần kiểm lại).
+// BLE vẫn gửi theo nhịp 60 s (bo ngực coi mỗi bản tổng hợp là một phút).
 static const uint32_t SUMMARY_STEP_MS = 10000, BLE_MINUTE_MS = 60000;
 static const uint8_t SUMMARY_SLOTS = 6, SLOT_CAP = 16;
 static const uint8_t MINUTE_HR_MIN = 10, MINUTE_SPO2_MIN = 1, MINUTE_DISTURBED_PCT = 45;
@@ -304,7 +298,7 @@ static uint8_t slotCur = 0, minuteHrUsed = 0, minuteSpo2Used = 0;
 static uint32_t minuteStartMs = 0, minuteHrMs = 0, minuteSpo2Ms = 0;
 static uint16_t minuteHr = SW_MINUTE_UNKNOWN, minuteSpo2 = SW_MINUTE_UNKNOWN;
 static bool minuteHrValid = false, minuteSpo2Valid = false, minuteRedraw = false;
-static bool minuteDisturbed = false;  // the latest 10 s slot was disturbed (status line)
+static bool minuteDisturbed = false;  // ô 10 s gần nhất bị nhiễu (dòng trạng thái)
 static uint16_t bleMinHr = SW_MINUTE_UNKNOWN, bleMinSpo2 = SW_MINUTE_UNKNOWN;
 static uint32_t bleMinHrMs = 0, bleMinSpo2Ms = 0, bleMinuteMs = 0;
 static bool bleMinHrValid = false, bleMinSpo2Valid = false;
@@ -344,9 +338,9 @@ static void minuteService(uint32_t now) {
                 minuteHrUsed, hrN, minuteSpo2Used ? "" : "~",
                 minuteSpo2Used ? minuteSpo2 / 100 : 0, minuteSpo2Used ? minuteSpo2 % 100 : 0,
                 minuteSpo2Used, spN, aper, calcs, bad, minuteDisturbed ? " DISTURBED" : "");
-  if (!bleMinuteMs || now - bleMinuteMs >= BLE_MINUTE_MS) {  // one summary per minute for the chest
+  if (!bleMinuteMs || now - bleMinuteMs >= BLE_MINUTE_MS) {  // mỗi phút một bản tổng hợp cho bo ngực
     bleMinuteMs = now ? now : 1;
-    // publish the latest window only if it was computed within this minute (else: none, age 255)
+    // chỉ công bố cửa sổ gần nhất nếu nó được tính trong phút này (ngược lại: không có, tuổi 255)
     bleMinHrValid = minuteHrValid && now - minuteHrMs < BLE_MINUTE_MS;
     bleMinHr = minuteHr; bleMinHrMs = minuteHrMs;
     bleMinSpo2Valid = minuteSpo2Valid && now - minuteSpo2Ms < BLE_MINUTE_MS;
@@ -355,7 +349,7 @@ static void minuteService(uint32_t now) {
   slotCur = (uint8_t)((slotCur + 1) % SUMMARY_SLOTS);
   memset(&slots[slotCur], 0, sizeof slots[slotCur]);
   minuteStartMs = now;
-  minuteRedraw = true;  // show the new summary at the next OLED slot
+  minuteRedraw = true;  // hiện bản tổng hợp mới ở lần vẽ OLED kế tiếp
 }
 static void ppgCalculate(uint32_t now) {
   if (!maxOk || !lastPpgMs || now - lastPpgMs > 160) {
@@ -371,7 +365,7 @@ static void ppgCalculate(uint32_t now) {
     if (s->reason != SW_BENCH_SPO2_WARMUP) summaryCount(s->reason == SW_BENCH_SPO2_APERIODIC);
     if (s->reason == SW_BENCH_SPO2_VALID) restIrAcLearn(s->ir_ac_x100);
     if (s->reason == SW_BENCH_SPO2_CONTACT || s->reason == SW_BENCH_SPO2_CLIPPED ||
-        s->reason == SW_BENCH_SPO2_WEAK) wornSinceMs = 0;  // not on the skin: settle again
+        s->reason == SW_BENCH_SPO2_WEAK) wornSinceMs = 0;  // không chạm da: chờ ổn định lại
     else if (!wornSinceMs) wornSinceMs = now ? now : 1;
   }
   if (!tuneExposure(millis())) {
@@ -381,10 +375,10 @@ static void ppgCalculate(uint32_t now) {
     return;
   }
   ppgInvalidate();
-  bool hrUsable = hrWindowUsable(s, now);  // evaluated every pass so motion is always recorded
+  bool hrUsable = hrWindowUsable(s, now);  // xét ở mọi lần chạy để luôn ghi nhận chuyển động
   if (s->hr_valid && s->hr_bpm <= 6553 && now - s->hr_result_ms <= 2000 && hrUsable) {
-    // HR offset: see HR_OFFSET_X10 (+3 by user choice; the old-sensor seated run had clean minutes
-    // within -0.7..+1.1 bpm of LK87 with offset 0).
+    // Bù HR: xem HR_OFFSET_X10 (+3 theo lựa chọn; lần ngồi đo với cảm biến cũ có các phút sạch
+    // lệch -0,7..+1,1 bpm so với LK87 khi bù 0).
     hr = (uint16_t)(s->hr_bpm * 10 * sampleRateHz() / 25.0f + 0.5f) + HR_OFFSET_X10;
     hrMs = s->hr_result_ms;
     hrValid = true;
@@ -394,7 +388,7 @@ static void ppgCalculate(uint32_t now) {
     if (s->calculations != before) summaryPushHr(hr);
   }
   if (s->valid && s->centi_percent <= 10000 && now - s->result_ms <= 2000 && spo2WindowUsable(s, now)) {
-    if (s->calculations != before) spo2DropN = 0;  // a fresh accepted value cancels pending drop evidence
+    if (s->calculations != before) spo2DropN = 0;  // một giá trị mới được chấp nhận thì hủy các bằng chứng giảm đang chờ
     spo2 = spo2Calibrated(s->centi_percent);
     spo2Ms = s->result_ms;
     spo2Valid = true;
@@ -405,21 +399,21 @@ static void ppgCalculate(uint32_t now) {
   }
   if (s->reason == SW_BENCH_SPO2_CONTACT || s->reason == SW_BENCH_SPO2_CLIPPED) {
     heldSpo2Valid = heldHrValid = false;
-    minuteHrValid = minuteSpo2Valid = false;  // no skin contact: do not keep showing a summary
+    minuteHrValid = minuteSpo2Valid = false;  // không chạm da: không hiện tiếp bản tổng hợp
     bleMinHrValid = bleMinSpo2Valid = false;
-    summaryClear();  // values from before re-wear must not mix into the next window
-    restIrAcX100 = 0;  // re-worn sensor: relearn the resting pulse amplitude
+    summaryClear();  // giá trị trước lúc đeo lại không được trộn vào cửa sổ kế tiếp
+    restIrAcX100 = 0;  // đeo lại cảm biến: học lại biên độ mạch lúc nghỉ
     spo2DropN = 0;
   }
-  // Never keep showing an old normal value against evidence of a real drop:
-  // withheld candidates below the held value (jump gate) or with R >= 1 drop the hold,
-  // once SPO2_DROP_CONFIRM of them with normal IR AC arrive within SPO2_DROP_WINDOW_MS.
-  // Motion-only withholding keeps it, since that is what it is for.
-  // The 1-minute summary is now kept until replaced, so the same evidence withdraws it too.
+  // Không bao giờ hiện mãi một giá trị bình thường cũ khi có bằng chứng giảm thật:
+  // các ứng viên bị giữ lại vì thấp hơn giá trị đang giữ (cổng bước nhảy) hoặc có R >= 1 sẽ xóa giá trị
+  // đang giữ, khi có SPO2_DROP_CONFIRM ứng viên như vậy với AC IR bình thường trong SPO2_DROP_WINDOW_MS.
+  // Bị giữ lại chỉ vì chuyển động thì vẫn giữ số, vì đó chính là mục đích của việc giữ.
+  // Bản tổng hợp 1 phút giờ được giữ đến khi bị thay, nên cùng bằng chứng đó cũng rút nó đi.
   bool dropEvidence = s->calculations != before && !irAcAbnormal(s) &&
       (s->reason == SW_BENCH_SPO2_RATIO_HIGH ||
-       // the library's low line (90 %) is on the raw value; with the offset only an
-       // alert-level candidate (< 90 % shown) counts as drop evidence
+       // mốc thấp của thư viện (90 %) tính trên giá trị gốc; khi có bù, chỉ ứng viên
+       // ở mức cảnh báo (< 90 % sau bù) mới được tính là bằng chứng giảm
        (s->reason == SW_BENCH_SPO2_LOW_UNCONFIRMED &&
         spo2Calibrated(s->raw_centi) < ALERT_SPO2_BELOW_CENTI) ||
        (s->reason == SW_BENCH_SPO2_JUMP &&
@@ -470,7 +464,7 @@ static bool shownHr(uint32_t now, uint16_t *v, bool *summary);
 static bool shownSpo2(uint32_t now, uint16_t *v, bool *summary);
 static uint16_t ageMs(uint32_t now, uint32_t at) {
   uint32_t a = now - at;
-  return a > 65534U ? 65534U : (uint16_t)a;  // 65535 is UNKNOWN on the wire
+  return a > 65534U ? 65534U : (uint16_t)a;  // 65535 nghĩa là UNKNOWN trên gói tin
 }
 
 static void advertise(uint32_t now) {
@@ -480,8 +474,8 @@ static void advertise(uint32_t now) {
   bool held = heldSpo2Valid && fresh && now - heldSpo2Ms <= SPO2_HOLD_MS;
   uint8_t m[WRIST_ADV_LEN] = {0xFF, 0xFF, 'H', WRIST_ADV_VERSION};
   put16(m + 4, ++advSeq);
-  // Bytes 6-13 carry exactly what the OLED big numbers show (user 2026-12-11: web must match
-  // the wrist), with the true age of that value; the 1-minute summary stays in bytes 19-24.
+  // Byte 6-13 mang đúng số lớn đang hiện trên OLED (2026-12-11: web phải khớp vòng tay),
+  // kèm tuổi thật của số đó; bản tổng hợp 1 phút vẫn ở byte 19-24.
   uint16_t shHr = 0, shSp = 0;
   bool hrSum = false, spSum = false;
   bool hs = shownHr(now, &shHr, &hrSum), ss = shownSpo2(now, &shSp, &spSum);
@@ -494,7 +488,7 @@ static void advertise(uint32_t now) {
   put16(m + 15, ppgLost);
   uint32_t dc = lastIr / 16;
   put16(m + 17, dc > 65535 ? 65535 : dc);
-  // 1-minute summary for the chest's fusion; withdrawn on contact loss like the hold.
+  // Bản tổng hợp 1 phút cho bo ngực hợp nhất; bị rút khi mất tiếp xúc, giống giá trị đang giữ.
   uint32_t ha = (now - bleMinHrMs) / 1000, sa = (now - bleMinSpo2Ms) / 1000;
   bool mh = bleMinHrValid && ha < 255, ms = bleMinSpo2Valid && sa < 255;
   put16(m + 19, mh ? bleMinHr : UNKNOWN);
@@ -507,7 +501,7 @@ static void advertise(uint32_t now) {
   adv->stop();
   adv->setAdvertisementData(d);
   adv->start();
-  // Serial spo2= stays fresh-only (<=2 s) for the bench tools; hold= is what BLE carries.
+  // Trên Serial, spo2= chỉ là số mới (<=2 s) cho công cụ đo; hold= là số được gửi qua BLE.
   Serial.printf("ADV seq=%u hr=%s%u spo2=%s%u ir=%lu flags=0x%02X lost=%u hold=%s%u hold_age=%lu\n", advSeq, hv ? "" : "~",
                 hv ? hr / 10 : 0, sv ? "" : "~", sv ? spo2 / 100 : 0, (unsigned long)lastIr, m[14], ppgLost,
                 held ? "" : "~", held ? heldSpo2 / 100 : 0, held ? (unsigned long)(now - heldSpo2Ms) : 0UL);
@@ -520,33 +514,33 @@ static void advertise(uint32_t now) {
                 sv ? spo2 : UNKNOWN, (unsigned long)calculationUs, (char)('0' + ledPair), sampleRateHz());
 }
 
-// OLED 0.96" SSD1306 on its own pins (software I2C, the C3 has one I2C controller used by the
-// MAX30102). Refreshed every 15 s, and sooner (at most every 3 s) when the measurement status
-// changes, so the "hold still" prompt follows the signal. Otherwise left static, so the display
-// bus is quiet while the PPG is sampled. A redraw is sent one 8-pixel page per loop pass (~60 ms
-// each) so the MAX30102 FIFO is still polled well inside the 160/200 ms freshness limits.
+// OLED 0,96" SSD1306 trên chân riêng (I2C phần mềm, vì C3 chỉ có một bộ I2C đang dùng cho
+// MAX30102). Vẽ lại định kỳ, và sớm hơn (tối đa 3 s một lần) khi trạng thái đo thay đổi,
+// để lời nhắc "giữ yên tay" theo kịp tín hiệu. Ngoài ra màn hình đứng yên để bus hiển thị
+// không hoạt động lúc đang lấy mẫu PPG. Mỗi vòng lặp chỉ gửi một trang 8 điểm ảnh (~60 ms),
+// nên FIFO của MAX30102 vẫn được đọc kịp trong giới hạn 160/200 ms.
 static const int OLED_SDA = 3, OLED_SCL = 4;
-static const uint32_t OLED_PERIOD_MS = 10000, OLED_STATUS_MIN_MS = 3000;  // 10 s: user 2026-12-11 (was 15 s)
+static const uint32_t OLED_PERIOD_MS = 10000, OLED_STATUS_MIN_MS = 3000;  // 10 s (2026-12-11, trước là 15 s)
 static U8G2_SSD1306_128X64_NONAME_F_SW_I2C oled(U8G2_R2, OLED_SCL, OLED_SDA, U8X8_PIN_NONE);
-static uint8_t oledPage = 8;  // 8 = nothing pending
+static uint8_t oledPage = 8;  // 8 = không có trang nào đang chờ
 static uint32_t oledNext = 0, oledLast = 0, oledPageMaxUs = 0;
-// Early redraw on a big change (user 2026-12-11): the periodic redraw is 10 s, but when the value the
-// screen would show differs from what is drawn by >= 10 bpm / >= 2 % SpO2, or a value appears or is
-// cleared, redraw at once (rate-limited like a status change). Values are chosen as before.
+// Vẽ lại sớm khi số thay đổi lớn (2026-12-11): chu kỳ vẽ là 10 s, nhưng khi số sẽ hiện lệch với số
+// đang vẽ >= 10 bpm / >= 2 % SpO2, hoặc số xuất hiện/biến mất, thì vẽ lại ngay
+// (giới hạn tần suất như khi đổi trạng thái). Cách chọn số giữ nguyên.
 static const uint16_t OLED_BIG_HR_X10 = 100, OLED_BIG_SPO2_CENTI = 200;
 static uint16_t oledDrawnHr = 0, oledDrawnSpo2 = 0;
 static bool oledDrawnHrOk = false, oledDrawnSpo2Ok = false;
 
-// Display status, three states only (user request 2026-12-11):
-//  DANG DO          a fresh or held (HR <= 60 s, SpO2 <= 180 s) reading is on screen and in range
-//  CANH BAO         a shown reading is outside the alert limits, or no contact / sensor fault
-//  NGUNG DI CHUYEN  contact present but nothing accepted (motion, mismatch, warmup...)
-// Optical-only gates cannot tell arm motion from other unusable signal.
+// Trạng thái hiển thị, chỉ ba trạng thái (2026-12-11):
+// DANG DO          đang hiện số mới hoặc đang giữ (HR <= 60 s, SpO2 <= 180 s) và nằm trong ngưỡng
+// CANH BAO         số đang hiện vượt ngưỡng cảnh báo, hoặc không tiếp xúc / lỗi cảm biến
+// NGUNG DI CHUYEN  có tiếp xúc nhưng chưa có số nào đạt (chuyển động, lệch kênh, đang khởi động...)
+// Cổng chỉ dựa trên quang học không phân biệt được cử động tay với các tín hiệu hỏng khác.
 enum OledStatus : uint8_t { OLED_MEASURING, OLED_ALERT, OLED_STILL };
 static uint8_t oledShown = 0xFF;
-// User rule 2026-12-11: the OLED keeps the last valid value until a newer valid one arrives (no
-// time limit). It is still cleared on contact loss / clipping and by the SpO2 drop rules, and the
-// status bar asks for a still arm once nothing new was accepted for OLED_FRESH_MS.
+// Quy tắc 2026-12-11: OLED giữ giá trị hợp lệ gần nhất đến khi có giá trị hợp lệ mới hơn (không giới hạn
+// thời gian). Vẫn bị xóa khi mất tiếp xúc / bão hòa và theo quy tắc giảm SpO2, và dòng trạng thái
+// nhắc giữ yên tay khi không có số mới nào được chấp nhận trong OLED_FRESH_MS.
 static const uint32_t OLED_FRESH_MS = 60000;
 static bool oledHrHeld(uint32_t now) {
   return heldHrValid && maxOk && lastPpgMs && now - lastPpgMs <= 160;
@@ -554,10 +548,10 @@ static bool oledHrHeld(uint32_t now) {
 static bool oledSpo2Held(uint32_t now) {
   return heldSpo2Valid && maxOk && lastPpgMs && now - lastPpgMs <= 160;
 }
-// What the big numbers show: the last 1-minute summary (kept until a newer good minute replaces
-// it), otherwise the live held value. Exception (user 2026-12-11, HR rise after jumping was hidden
-// behind the old summary): a live HR newer than the summary, at most OLED_LIVE_HR_MS old and at
-// least OLED_LIVE_HR_DIFF_X10 away from it is shown instead. Returns false when nothing to show.
+// Số lớn hiện gì: bản tổng hợp 1 phút gần nhất (giữ đến khi có phút tốt mới hơn thay),
+// nếu không có thì là giá trị tức thời đang giữ. Ngoại lệ (2026-12-11, HR tăng sau khi nhảy bị che
+// bởi bản tổng hợp cũ): HR tức thời mới hơn bản tổng hợp, không cũ quá OLED_LIVE_HR_MS và lệch
+// ít nhất OLED_LIVE_HR_DIFF_X10 thì được hiện thay. Trả về false khi không có gì để hiện.
 static const uint32_t OLED_LIVE_HR_MS = 20000;
 static const uint16_t OLED_LIVE_HR_DIFF_X10 = 100;
 static bool shownHr(uint32_t now, uint16_t *v, bool *summary) {
@@ -578,7 +572,7 @@ static bool shownSpo2(uint32_t now, uint16_t *v, bool *summary) {
 static OledStatus oledStatus(uint32_t now) {
   if (!maxOk) return OLED_ALERT;
   uint32_t reason = sw_bench_spo2_get()->reason;
-  // Not worn reads as `weak` (IR DC ~5k, AC ~2), not `contact`: also an alert, not "stop moving".
+  // Không đeo sẽ đọc ra `weak` (DC IR ~5k, AC ~2), không phải `contact`: cũng là cảnh báo, không phải "ngừng di chuyển".
   if (reason == SW_BENCH_SPO2_CONTACT || reason == SW_BENCH_SPO2_CLIPPED || reason == SW_BENCH_SPO2_WEAK)
     return OLED_ALERT;
   uint16_t hrV = 0, spV = 0;
@@ -589,7 +583,7 @@ static OledStatus oledStatus(uint32_t now) {
     return OLED_ALERT;
   bool recent = (heldHrValid && now - heldHrMs <= OLED_FRESH_MS) ||
                 (heldSpo2Valid && now - heldSpo2Ms <= OLED_FRESH_MS);
-  if ((hrShown || spo2Shown) && recent && !minuteDisturbed) return OLED_MEASURING;  // older values stay, but ask
+  if ((hrShown || spo2Shown) && recent && !minuteDisturbed) return OLED_MEASURING;  // số cũ vẫn giữ, nhưng nhắc người đeo
   return OLED_STILL;
 }
 
@@ -603,17 +597,17 @@ static void oledCompose(uint32_t now) {
   char v[24];
   oledShown = oledStatus(now);
   oled.clearBuffer();
-  // The two-colour panel is mounted rotated (U8G2_R2), so its fixed yellow glass band
-  // (16 rows) is logical y 48..63: the status bar goes there, readings stay in the blue area.
+  // Màn hai màu được lắp xoay ngược (U8G2_R2), nên dải kính vàng cố định (16 hàng) nằm ở
+  // y logic 48..63: dòng trạng thái đặt ở đó, các con số nằm ở vùng màu xanh.
   oled.setFont(u8g2_font_6x10_tf);
   oled.drawStr(0, 16, "HR");
   oled.drawStr(100, 16, "bpm");
   oled.drawStr(0, 40, "SpO2");
   oled.drawStr(100, 40, "%");
-  if (hrSum) oled.drawStr(100, 28, "TB1p");       // HR big number is the 1-minute summary
-  else if (hrHeld && spSum) oled.drawStr(100, 28, "HRtt");  // live HR next to a summary SpO2
+  if (hrSum) oled.drawStr(100, 28, "TB1p");       // số HR lớn là bản tổng hợp 1 phút
+  else if (hrHeld && spSum) oled.drawStr(100, 28, "HRtt");  // HR tức thời cạnh SpO2 tổng hợp
   const char *text = STATUS_TEXT[oledShown];
-  if (oledShown != OLED_MEASURING) {  // inverted bar so alert / stop-moving stands out
+  if (oledShown != OLED_MEASURING) {  // đảo màu thanh trạng thái để cảnh báo / nhắc dừng di chuyển nổi bật
     oled.drawBox(0, 51, 128, 13);
     oled.setDrawColor(0);
   }
@@ -621,9 +615,9 @@ static void oledCompose(uint32_t now) {
   oled.setDrawColor(1);
   oled.setFont(u8g2_font_logisoso20_tr);
   snprintf(v, sizeof v, hrHeld ? "%u" : "--", (hrV + 5) / 10);
-  oled.drawStr(40, 21, v);  // rows 1..21
+  oled.drawStr(40, 21, v);  // hàng 1..21
   snprintf(v, sizeof v, spo2Held ? "%u" : "--", (spV + 50) / 100);
-  oled.drawStr(40, 45, v);  // rows 25..45, clear of the yellow band
+  oled.drawStr(40, 45, v);  // hàng 25..45, tránh dải màu vàng
   oledPage = 0;
 }
 
@@ -663,9 +657,9 @@ static void oledService(uint32_t now) {
   }
 }
 
-// Reset diagnosis (user 2026-12-11: "lau lau tu dong reset"): the reset cause and a boot counter
-// kept in RTC memory (survives software/watchdog/brownout resets, not power-off) are printed and
-// shown on the boot screen, so a reset away from USB can still be read off the OLED.
+// Chẩn đoán reset (2026-12-11: "lâu lâu tự động reset"): nguyên nhân reset và bộ đếm khởi động
+// lưu trong bộ nhớ RTC (còn qua reset phần mềm/watchdog/sụt áp, không còn khi mất điện) được in ra
+// và hiện ở màn hình khởi động, để đọc được trên OLED cả khi không cắm USB.
 RTC_NOINIT_ATTR static uint32_t bootMagic, bootCount;
 static const char *resetName(esp_reset_reason_t r) {
   switch (r) {
@@ -698,7 +692,7 @@ void setup() {
     if (rtcSpo2 && rtcSpo2 <= 10000) { heldSpo2 = rtcSpo2; heldSpo2Ms = t; heldSpo2Valid = true; }
     Serial.printf("RESTORE hr=%u spo2=%u\n", rtcHr, rtcSpo2);
   }
-  oled.begin();  // before the MAX30102 starts sampling: the full first frame takes ~0.5 s
+  oled.begin();  // trước khi MAX30102 bắt đầu lấy mẫu: vẽ khung đầu tiên mất ~0,5 s
   oled.setContrast(128);
   oled.clearBuffer();
   oled.setFont(u8g2_font_6x10_tf);
@@ -713,7 +707,7 @@ void setup() {
   sw_bench_spo2_init();
   sw_exposure_init(&exposure, millis());
   applyProfileLeds();
-  // Earlier wrist profile: red 0x20 / IR 0x18, set by sw_exposure_init.
+  // Cấu hình cũ của vòng tay: đỏ 0x20 / IR 0x18, đặt bởi sw_exposure_init.
   Wire.begin(SDA_PIN, SCL_PIN, 100000);
   Wire.setTimeOut(5);
   maxOk = maxConfigure();
@@ -738,9 +732,9 @@ void loop() {
     } else if (command >= '0' && command < '0' + LED_PAIR_COUNT) {
       ledPair = command - '0';
       applyProfileLeds();
-      maxOk = maxConfigure();  // resets window, history and held values; 500 ms settle
+      maxOk = maxConfigure();  // xóa cửa sổ, lịch sử và giá trị đang giữ; chờ ổn định 500 ms
       maxRetry = millis();
-      oledNext = millis();  // show the new pair number right away
+      oledNext = millis();  // hiện số của cặp LED mới ngay lập tức
       Serial.printf("LEDPAIR %u red=0x%02X ir=0x%02X ok=%u\n", ledPair, exposure.red, exposure.ir, maxOk ? 1 : 0);
     } else if (command == 'r') {
       rawEnabled = false;
@@ -752,10 +746,10 @@ void loop() {
     ppgPoll(now);
     ppgCalculate(millis());
     minuteService(millis());
-    oledService(millis());  // at most one 8-pixel page right after a FIFO poll
+    oledService(millis());  // tối đa một trang 8 điểm ảnh ngay sau một lần đọc FIFO
   }
-  // A calculation may finish after the loop's initial timestamp. Never use
-  // an earlier timestamp to compute unsigned ages of newly published results.
+  // Một lần tính có thể xong sau mốc thời gian đầu vòng lặp. Không bao giờ dùng mốc cũ hơn
+  // để tính tuổi (số không dấu) của kết quả vừa công bố.
   now = millis();
   if ((int32_t)(now - nextAdv) >= 0) {
     nextAdv = now + 1000;

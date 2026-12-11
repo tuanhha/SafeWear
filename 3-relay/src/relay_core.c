@@ -1,5 +1,5 @@
 #include "relay_core.h"
-#include "node_core.h"   /* sw_crc16: the same CRC16 CCITT-FALSE as the node */
+#include "node_core.h"   /* sw_crc16: cùng CRC16 CCITT-FALSE với node */
 #include <string.h>
 
 static uint16_t get16(const uint8_t *p) { return (uint16_t)(p[0] | (p[1] << 8)); }
@@ -25,7 +25,7 @@ uint32_t relay_off_time(uint32_t airtime_ms, uint8_t length) {
 static bool valid_frame(const uint8_t *d, uint8_t length) {
     if (length < 20U || d[0] != 1U) return false;
     if (d[1] == 2U) {
-        if (length != 20U || d[16] < 1U || d[16] > 4U) return false;  /* 1..4 incl. VITAL_ALERT (protocol-v1) */
+        if (length != 20U || d[16] < 1U || d[16] > 4U) return false;  /* mã 1..4, gồm cả VITAL_ALERT (protocol-v1) */
     } else if (d[1] == 1U || d[1] == 3U) {
         if (length != 70U) return false;
     } else {
@@ -40,7 +40,7 @@ static bool same_key(const relay_seen *e, const uint8_t *d) {
            e->node == get16(d + 2) && e->boot == get32(d + 4) && e->sequence == get32(d + 8);
 }
 
-/* true if already seen; otherwise remembers it (empty slot, else the oldest) */
+/* true nếu đã thấy; nếu chưa thì ghi nhớ (vào ô trống, không có thì ô cũ nhất) */
 static bool seen_before(relay_state *s, const uint8_t *d, uint32_t now, bool remember) {
     relay_seen *slot = NULL;
     for (unsigned i = 0; i < RELAY_SEEN_SLOTS; ++i) {
@@ -59,8 +59,8 @@ enum relay_verdict relay_receive(relay_state *s, const uint8_t *data, uint8_t le
     if (!valid_frame(data, length)) { ++s->rx_invalid; return RELAY_INVALID; }
     ++s->rx_valid;
     if (data[1] == 2U) {
-        /* Full queue: do not remember the event, so a later retransmission
-         * from the node can still be relayed once space is free. */
+        /* Hàng đợi đầy: không ghi nhớ sự kiện, để lần phát lại sau của node
+         * vẫn được chuyển tiếp khi có chỗ trống. */
         bool full = s->event_count == RELAY_EVENT_SLOTS;
         if (seen_before(s, data, now, !full)) { ++s->duplicates; return RELAY_DUPLICATE; }
         if (full) { ++s->event_drops; return RELAY_EVENT_FULL; }
@@ -70,7 +70,7 @@ enum relay_verdict relay_receive(relay_state *s, const uint8_t *data, uint8_t le
         return RELAY_QUEUED;
     }
     if (seen_before(s, data, now, true)) { ++s->duplicates; return RELAY_DUPLICATE; }
-    /* Latest-only per (node, type): a newer frame replaces a waiting one. */
+    /* Chỉ giữ bản mới nhất theo (node, loại): khung mới thay khung đang chờ. */
     relay_telemetry *slot = NULL, *free_slot = NULL, *oldest = NULL;
     for (unsigned i = 0; i < RELAY_TELEMETRY_SLOTS; ++i) {
         relay_telemetry *t = &s->telemetry[i];
@@ -108,10 +108,10 @@ bool relay_next(relay_state *s, uint32_t now, relay_tx *out) {
     uint32_t delay = now - pick->received_ms;
     memcpy(out->bytes, pick->bytes, 70);
     pick->used = false;
-    if (out->bytes[1] == 1U) {             /* snapshot: HR/SpO2 ages include relay delay */
+    if (out->bytes[1] == 1U) {             /* gói dữ liệu: tuổi HR/SpO2 cộng thêm thời gian trễ ở relay */
         set16(out->bytes + 24, age_add(get16(out->bytes + 24), delay));
         set16(out->bytes + 26, age_add(get16(out->bytes + 26), delay));
-    } else {                               /* PPG: age_ms at dispatch, maximum 2000 */
+    } else {                               /* gói PPG: age_ms lúc phát, tối đa 2000 */
         uint32_t age = (uint32_t)get16(out->bytes + 50) + delay;
         if (age > 2000U) { ++s->expired; return false; }
         set16(out->bytes + 50, (uint16_t)age);

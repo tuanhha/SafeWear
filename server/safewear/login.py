@@ -1,5 +1,3 @@
-"""Browser form login using the dashboard's existing session cookie."""
-
 import asyncio
 import base64
 import hashlib

@@ -1,5 +1,3 @@
-/* SafeWear integration using existing LibDriver LED-register API.
- * Not a calibration algorithm. Bounded trial: no infinite gain hunting. */
 #include "optical_exposure.h"
 void sw_exposure_init(sw_exposure *s,uint32_t now){
  s->red=0x20;s->ir=0x18;s->changes=0;s->last_change_ms=now;
@@ -24,19 +22,19 @@ int sw_exposure_propose(const sw_exposure *s,uint32_t now,int good,
  int prefer_red;
  *red=s->red;*ir=s->ir;
  if(good || s->changes>=4 || now-s->last_change_ms<12000U)return 0;
- /* Do not throw away an eight-second window after one brief RF rejection. */
+ /* Không bỏ cả cửa sổ tám giây chỉ vì RF từ chối một lần ngắn. */
  if(s->have_good && now-s->last_good_ms<10000U)return 0;
- /* No-contact data must not drive increasing LED current. */
+ /* Dữ liệu không tiếp xúc không được làm tăng dòng LED. */
  if(rdc<1000U || idc<1000U || !rac || !iac)return 0;
  if(rdc>230000U && s->red>SW_EXPOSURE_MIN_LED){*red=s->red>=SW_EXPOSURE_MIN_LED+SW_EXPOSURE_STEP?s->red-SW_EXPOSURE_STEP:SW_EXPOSURE_MIN_LED;return 1;}
  if(idc>230000U && s->ir>SW_EXPOSURE_MIN_LED){*ir=s->ir>=SW_EXPOSURE_MIN_LED+SW_EXPOSURE_STEP?s->ir-SW_EXPOSURE_STEP:SW_EXPOSURE_MIN_LED;return 1;}
- /* Prioritize the weaker ADC AC channel, not the expected SpO2 value. */
+ /* Ưu tiên kênh có AC yếu hơn trên ADC, không dựa vào SpO2 dự kiến. */
  prefer_red=rac<=iac;
- /* Predict DC after a step, keeping >=42k ADC counts below full scale.
-  * This is a bounded linear estimate; clipping checks remain independent. */
+ /* Dự đoán DC sau một bước chỉnh, giữ cách toàn thang ít nhất 42k số đếm ADC.
+  * Đây là ước lượng tuyến tính có giới hạn; kiểm tra bão hòa vẫn chạy độc lập. */
  if(prefer_red && s->red && s->red<=SW_EXPOSURE_MAX_LED-SW_EXPOSURE_STEP && rdc*(s->red+SW_EXPOSURE_STEP)<=220000U*s->red){*red=s->red+SW_EXPOSURE_STEP;return 1;}
- /* Increasing the stronger channel cannot restore headroom in the weak one.
-  * Do not reset a full window merely to fill the other channel's ADC range. */
+ /* Tăng kênh mạnh hơn không lấy lại được khoảng dư cho kênh yếu.
+  * Không xóa cả cửa sổ chỉ để lấp đầy dải ADC của kênh kia. */
  if(!prefer_red && s->ir && s->ir<=SW_EXPOSURE_MAX_LED-SW_EXPOSURE_STEP && idc*(s->ir+SW_EXPOSURE_STEP)<=220000U*s->ir){*ir=s->ir+SW_EXPOSURE_STEP;return 1;}
  return 0;
 }

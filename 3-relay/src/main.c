@@ -1,12 +1,3 @@
-/* SafeWear LoRa relay (STM32F103C8T6 Blue Pill + Ra-02).
- *
- * Pins (outputs/design/tram-trung-gian, single-sided perfboard):
- *   SPI1 PA5 SCK, PA6 MISO, PA7 MOSI; NSS PB0; DIO0 PB1; RESET PB10
- *   PB9 relay activity LED (active high), PC13 on-board LED (active low)
- *   USART1 PA9 TX debug text 115200 (RX PA10 unused)
- * Radio profile = protocol v1: 433.92 MHz, SF7, BW500, CR4/5, sync 0x12, CRC on,
- * explicit header, +7 dBm PA_BOOST. Receives continuously and forwards valid
- * frames by relay_core rules; never transmits before the off-time elapses. */
 #include "lora_sx1276.h"
 #include "relay_core.h"
 #include <stdarg.h>
@@ -19,7 +10,7 @@
 #define RST_PIN GPIO_PIN_10
 #define ACT_LED_PIN GPIO_PIN_9
 #define TX_TIMEOUT_MS 100U
-#define FAILED_AIRTIME_MS 100U   /* charge a full deadline if TX may have started */
+#define FAILED_AIRTIME_MS 100U   /* tính đủ hạn chờ nếu có thể đã bắt đầu phát */
 
 SPI_HandleTypeDef hspi1;
 UART_HandleTypeDef huart1;
@@ -34,7 +25,7 @@ static char uart_line[200];
 void SysTick_Handler(void) { HAL_IncTick(); }
 void USART1_IRQHandler(void) { HAL_UART_IRQHandler(&huart1); }
 
-/* Non-blocking debug text: dropped (and counted) while the previous line is still sending. */
+/* In gỡ lỗi không chặn: dòng mới bị bỏ (và đếm) khi dòng trước vẫn đang gửi. */
 static void debug_log(const char *format, ...) {
     if (huart1.gState != HAL_UART_STATE_READY) { ++uart_drops; return; }
     va_list args;
@@ -63,7 +54,7 @@ static void clock_init(void) {
         clk.APB1CLKDivider = RCC_HCLK_DIV2; clk.APB2CLKDivider = RCC_HCLK_DIV1;
         (void)HAL_RCC_ClockConfig(&clk, FLASH_LATENCY_2);
     }
-    /* Without the 8 MHz crystal the reset HSI clock stays in use (same as the node). */
+    /* Không có thạch anh 8 MHz thì dùng tiếp xung HSI sau reset (giống node). */
     SystemCoreClockUpdate();
 }
 
@@ -71,7 +62,7 @@ static void relay_board_init(void) {
     HAL_Init(); clock_init();
     __HAL_RCC_AFIO_CLK_ENABLE(); __HAL_RCC_GPIOA_CLK_ENABLE();
     __HAL_RCC_GPIOB_CLK_ENABLE(); __HAL_RCC_GPIOC_CLK_ENABLE();
-    __HAL_AFIO_REMAP_SWJ_NOJTAG();   /* keep SWD for ST-Link */
+    __HAL_AFIO_REMAP_SWJ_NOJTAG();   /* giữ SWD cho ST-Link */
     HAL_GPIO_WritePin(NSS_PORT, NSS_PIN, GPIO_PIN_SET);
     HAL_GPIO_WritePin(GPIOB, RST_PIN, GPIO_PIN_SET);
     HAL_GPIO_WritePin(GPIOB, ACT_LED_PIN, GPIO_PIN_RESET);
@@ -176,7 +167,7 @@ static void service_tx(uint32_t now) {
 
 static void feedback(uint32_t now) {
     HAL_GPIO_WritePin(GPIOB, ACT_LED_PIN, (int32_t)(led_until - now) > 0 ? GPIO_PIN_SET : GPIO_PIN_RESET);
-    bool on = healthy ? now % 2000U < 80U : now % 500U < 100U;   /* slow blip OK, fast blink = radio fault */
+    bool on = healthy ? now % 2000U < 80U : now % 500U < 100U;   /* chớp chậm = bình thường, nháy nhanh = lỗi radio */
     HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, on ? GPIO_PIN_RESET : GPIO_PIN_SET);
 }
 
@@ -203,7 +194,7 @@ int main(void) {
         } else {
             if (!transmitting) poll_receive(now);
             if (healthy) service_tx(now);
-            /* Detect a lost SPI link or a radio reset while idle: RegVersion must read 0x12. */
+            /* Phát hiện mất SPI hoặc radio bị reset lúc rảnh: RegVersion phải đọc ra 0x12. */
             if (healthy && !transmitting && now - check_ms >= 5000U) {
                 check_ms = now;
                 lora_io_failed = false;

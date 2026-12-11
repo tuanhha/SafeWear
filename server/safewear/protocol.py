@@ -1,5 +1,3 @@
-"""Protocol v1: strict, little-endian 20/70-byte radio frames; see docs/protocol-v1.md."""
-
 from dataclasses import dataclass
 from enum import IntEnum, IntFlag
 import json
@@ -26,7 +24,7 @@ class Flags(IntFlag):
 
 
 def active_kind(flags) -> str:
-    """Alarm kind recovered from a snapshot's active-latch flags (SOS_ACTIVE marks any latch)."""
+    """Loại cảnh báo lấy lại từ cờ chốt của gói dữ liệu (SOS_ACTIVE đánh dấu mọi cảnh báo đang chốt)."""
     if flags & Flags.VITAL_ACTIVE:
         return "VITAL_ALERT"
     return "FALL_SUSPECT" if flags & Flags.FALL_ACTIVE or not flags & Flags.SOS_ACTIVE else "MANUAL_SOS"
@@ -147,7 +145,7 @@ def rx_line(frame: bytes, rssi=-63.0, snr=8.0, gateway_ms=0) -> bytes:
 
 def encode_ppg(node=1, boot=1, sequence=1, uptime_ms=0, *, flags=0,
                sample_count=0, lost=0, features=None, age_ms=0) -> bytes:
-    """Feature-only research packet. Defaults deliberately do not assert validity."""
+    """Gói nghiên cứu chỉ có đặc trưng. Giá trị mặc định cố ý không khẳng định là hợp lệ."""
     values = [0] * 12 if features is None else features
     if len(values) != 12:
         raise ProtocolError("Cần đúng 12 đặc trưng PPG")
@@ -202,7 +200,7 @@ def _finite_float(value):
 
 
 class LineFramer:
-    """Bound memory and discard an entire overlong line rather than parse its tail."""
+    """Giới hạn bộ nhớ: bỏ cả dòng quá dài thay vì đọc phần đuôi của nó."""
 
     def __init__(self):
         self.buffer = bytearray()

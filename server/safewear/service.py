@@ -1,5 +1,3 @@
-"""Receiver and alarm lifecycle independent of browser connections."""
-
 import asyncio
 from collections import Counter, deque
 from dataclasses import dataclass
@@ -15,9 +13,9 @@ from .protocol import EventCode, Flags, LineFramer, ProtocolError, UNKNOWN, acti
 from .storage import Store, utc_now
 
 LOG = logging.getLogger(__name__)
-# Display-only hold for the last qualified SpO2 (see docs/protocol-v1.md):
-# the wrist holds <=60 s and the chest forwards ages <=65 s; add one 5 s
-# snapshot interval so the server never outlives the wrist's own hold.
+# Thời gian giữ SpO2 đạt gần nhất, chỉ để hiển thị (xem docs/protocol-v1.md):
+# vòng tay giữ <= 60 s và bo ngực chuyển tiếp tuổi <= 65 s; cộng thêm một chu kỳ gói 5 s
+# để server không bao giờ giữ lâu hơn chính vòng tay.
 SPO2_LAST_MAX_MS = 70000
 
 
@@ -87,7 +85,7 @@ class Receiver:
             return result
         except (sqlite3.Error, OSError):
             self._storage_failed()
-            # A failed last_seen write cannot downgrade a known durable operator state.
+            # Ghi last_seen lỗi không được hạ cấp trạng thái thao tác đã lưu bền của người trực.
             if previous is not None:
                 return previous
             return self._volatile_alarm(event_id,node_id,boot_id,seq,kind,uptime,origin,simulated)
@@ -148,7 +146,7 @@ class Receiver:
             else:
                 node = NodeState(frame.node_id, frame.boot_id, now, retired_boots=deque(maxlen=8))
                 self.nodes[frame.node_id] = node
-        # Events from a previous boot remain actionable, but must not replace current telemetry.
+        # Sự kiện từ lần khởi động trước vẫn xử lý được, nhưng không được thay dữ liệu hiện tại.
         telemetry_accepted = True
         if frame.kind in ("snapshot", "ppg"):
             telemetry_accepted = node is not None and self._snapshot(node,frame,metadata,now)
@@ -182,7 +180,7 @@ class Receiver:
 
     def _snapshot(self,node,frame,metadata,now):
         if frame.boot_id != node.boot_id:
-            # Priority events can overtake telemetry queued before a reboot.
+            # Sự kiện ưu tiên có thể đến trước gói dữ liệu xếp hàng từ trước lần khởi động lại.
             if now < node.seen or frame.boot_id in node.retired_boots:
                 self.counters["late_snapshots"] += 1
                 return False
@@ -213,19 +211,18 @@ class Receiver:
         else:
             node.snapshot = frame.data
             node.snapshot_seen = now
-            # Wrist SpO2 needs a still moment; workers move most of the time.
-            # Show the last qualified reading with its true measurement time,
-            # but only while the wrist still vouches for it: the wrist drops its
-            # hold on contact loss, a fault, or a withheld lower/R>=1 candidate
-            # (a possible real drop), so a snapshot without SPO2_VALID clears it.
+            # SpO2 cổ tay cần lúc tay yên; người lao động phần lớn thời gian đều cử động.
+            # Hiện số đạt gần nhất kèm thời điểm đo thật, nhưng chỉ khi vòng tay vẫn còn
+            # xác nhận nó: vòng tay bỏ số đang giữ khi mất tiếp xúc, lỗi, hoặc có ứng viên thấp hơn
+            # bị giữ lại / R>=1 (có thể giảm thật), nên gói không có SPO2_VALID sẽ xóa nó.
             flags, raw = Flags(frame.data["flags"]), frame.data.get("spo2_raw", UNKNOWN)
             spo2_age = frame.data.get("spo2_age_ms", UNKNOWN)
             if flags & Flags.SPO2_VALID and not flags & Flags.PPG_FAULT and spo2_age != UNKNOWN and 0 < raw <= 10000:
                 node.spo2_last, node.spo2_last_measured = raw / 100, now - spo2_age / 1000
             else:
                 node.spo2_last = None
-            # Same for HR: the wrist forwards what its OLED shows (live, held or 1-minute
-            # summary) with its true age, so the web can show the wrist's number, dimmed.
+            # Tương tự cho HR: vòng tay gửi đúng số đang hiện trên OLED (tức thời, đang giữ hoặc
+            # tổng hợp 1 phút) kèm tuổi thật, để web hiện đúng số của vòng tay, làm mờ.
             hr_raw, hr_age = frame.data.get("hr_raw", UNKNOWN), frame.data.get("hr_age_ms", UNKNOWN)
             if flags & Flags.HR_VALID and not flags & Flags.PPG_FAULT and hr_age != UNKNOWN and 0 < hr_raw <= 4000:
                 node.hr_last, node.hr_last_measured = hr_raw / 10, now - hr_age / 1000
@@ -319,7 +316,7 @@ class Receiver:
 
 
 class SerialSource:
-    """Blocking serial is isolated in one thread; receiver consumes bounded queues."""
+    """Đọc cổng serial (chặn) chạy riêng một luồng; bộ nhận lấy từ các hàng đợi có giới hạn."""
 
     def __init__(self, receiver, port):
         self.receiver = receiver
@@ -360,8 +357,8 @@ class SerialSource:
         import serial
         while not self.stop.is_set():
             try:
-                # Keep DTR/RTS released before open: on ESP32 dev boards they drive EN/IO0
-                # through the auto-reset circuit, and asserting them resets the gateway.
+                # Nhả DTR/RTS trước khi mở cổng: trên bo ESP32 chúng nối tới EN/IO0 qua mạch
+                # tự reset, kích chúng sẽ làm gateway khởi động lại.
                 connection = serial.Serial(None, 115200, timeout=0.2, write_timeout=0.2)
                 connection.port, connection.dtr, connection.rts = self.port, False, False
                 connection.open()

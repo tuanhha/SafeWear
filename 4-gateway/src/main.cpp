@@ -1,4 +1,3 @@
-// Original SafeWear gateway. Third-party dependencies: THIRD_PARTY_NOTICES.md.
 #include <Arduino.h>
 #include <ArduinoJson.h>
 #include <RadioLib.h>
@@ -14,7 +13,7 @@ constexpr uint8_t kRadioMosi = 23;
 constexpr uint8_t kRadioNss = 5;
 constexpr uint8_t kRadioReset = 14;
 constexpr uint8_t kRadioDio0 = 26;
-constexpr uint8_t kBuzzer = 25;  // Active buzzer through transistor, active HIGH.
+constexpr uint8_t kBuzzer = 25;  // Còi tích cực qua transistor, mức CAO là kêu.
 constexpr size_t kMaxLine = safewear::kMaxJsonBytes;
 constexpr size_t kQueueCapacity = 8;
 constexpr uint32_t kRadioRetryMs = 5000;
@@ -79,7 +78,7 @@ void queueJson(const JsonDocument &document, bool urgent = false) {
   if (urgent) {
     if (!urgent_queue.push(line)) ++queue_drops;
   } else if (!normal_queue.push(line)) {
-    // The normal queue is latest-oriented. Alarm processing never depends on it.
+    // Hàng đợi thường chỉ ưu tiên bản mới nhất. Việc xử lý cảnh báo không phụ thuộc nó.
     JsonLine discarded = {};
     normal_queue.pop(discarded);
     ++queue_drops;
@@ -112,7 +111,7 @@ void drainUsb() {
 }
 
 void updateBuzzer() {
-  // Clock-based pattern does not block the receiver. ACK silences only its ID.
+  // Kêu theo nhịp đồng hồ nên không chặn bộ thu. ACK chỉ tắt tiếng đúng mã của nó.
   digitalWrite(kBuzzer, alarms.audible() && (millis() % 500U < 200U) ? HIGH : LOW);
 }
 
@@ -166,8 +165,8 @@ void forwardFrame(const uint8_t *data, size_t length, float rssi, float snr,
   if (observed == safewear::ObserveResult::CapacityExceeded) {
     diagnostic("alarm_capacity_exceeded_buzzer_latched");
   }
-  // Repeated RF EVENT transmissions are one logical event. Snapshots continue
-  // upstream so the PC can recover a lost EVENT and refresh sensor freshness.
+  // Các lần phát lại EVENT qua RF là một sự kiện logic. Gói dữ liệu vẫn được chuyển lên
+  // để máy tính khôi phục EVENT bị mất và cập nhật độ mới của cảm biến.
   if (meta.type == 2 && meta.event_code != 3 &&
       (observed == safewear::ObserveResult::Duplicate ||
        observed == safewear::ObserveResult::ResolvedDuplicate)) {
@@ -200,7 +199,7 @@ safewear::LineReader usb_input;
 
 void readLines(Stream &stream, safewear::LineReader &input,
                void (*handler)(const char *)) {
-  // A finite byte budget prevents an input flood from starving the RF/alarm loop.
+  // Giới hạn số byte mỗi lần đọc để dữ liệu dồn dập không làm nghẽn vòng RF/cảnh báo.
   for (size_t budget = 0; budget < 128 && stream.available() > 0; ++budget) {
     const int value = stream.read();
     if (value < 0) break;
@@ -260,7 +259,7 @@ void receiveRadio() {
     }
     last_radio_rearm = millis();
   } else if (millis() - last_radio_rearm >= kRadioRearmMs) {
-    // Re-arm a quiet/stuck receiver periodically. This is not proof of coverage.
+    // Định kỳ bật lại bộ thu khi im lặng/kẹt. Điều này không chứng minh vùng phủ.
     const int16_t status = radio.startReceive();
     radio_ok = status == RADIOLIB_ERR_NONE;
     last_radio_rearm = millis();
@@ -291,13 +290,13 @@ void heartbeat() {
   document["alarm_overflow"] = alarms.overflowed();
   queueJson(document);
 }
-}  // namespace
+}  // hết namespace
 
 void setup() {
   pinMode(kBuzzer, OUTPUT);
   digitalWrite(kBuzzer, LOW);
   Serial.begin(115200);
-  // Never wait for a host or a radio before servicing the alarm/USB loop.
+  // Không bao giờ chờ máy tính hay radio trước khi phục vụ vòng cảnh báo/USB.
   SPI.begin(kRadioSck, kRadioMiso, kRadioMosi, kRadioNss);
   startRadio();
 }
@@ -308,5 +307,5 @@ void loop() {
   updateBuzzer();
   heartbeat();
   drainUsb();
-  delay(1);  // Yield one RTOS tick; no polling wait or unbounded retry loop.
+  delay(1);  // Nhường một tick RTOS; không chờ thăm dò hay thử lại vô hạn.
 }

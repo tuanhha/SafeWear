@@ -1,8 +1,3 @@
-"""Schema-1 IMU features and an optional, trusted-local Random Forest.
-
-No model is shipped. A missing model produces an explicit unknown result.
-joblib uses pickle: only load artifacts created locally from trusted code.
-"""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -43,7 +38,7 @@ class FeatureWindow:
 
 
 def quantize(value: float) -> int:
-    """C lround semantics (ties away from zero), then int16 saturation."""
+    """Làm tròn kiểu lround của C (nửa thì làm tròn ra xa 0), rồi bão hòa int16."""
     if not math.isfinite(value):
         raise ValueError("Non-finite feature")
     rounded = math.floor(value + 0.5) if value >= 0 else math.ceil(value - 0.5)
@@ -56,10 +51,10 @@ def _population_std(values: Sequence[float]) -> float:
 
 
 def extract_features(samples: Sequence[IMUSample], window_start_ms: int) -> FeatureWindow:
-    """Extract one half-open [start, start+5000) window; never fill missing samples.
+    """Lấy một cửa sổ nửa mở [start, start+5000); không bao giờ lấp mẫu bị thiếu.
 
-    Training uses double precision. MCU float accumulators can differ by one
-    encoded LSB; compare golden vectors with that explicitly documented tolerance.
+    Huấn luyện dùng độ chính xác kép. Bộ cộng float trên MCU có thể lệch một LSB
+    sau mã hóa; so vector mẫu với sai số cho phép đó, ghi rõ.
     """
     count = len(samples)
     end = window_start_ms + WINDOW_MS
@@ -85,7 +80,7 @@ def extract_features(samples: Sequence[IMUSample], window_start_ms: int) -> Feat
         return invalid("sample_gap", gap)
     if count < MIN_SAMPLES:
         return invalid("insufficient_samples", gap)
-    # A 100-Hz recording must not silently become schema-1 50-Hz training data.
+    # Bản ghi 100 Hz không được âm thầm thành dữ liệu huấn luyện schema-1 50 Hz.
     if count > 275:
         return invalid("unexpected_sample_rate", gap)
     norm = [math.sqrt(s.ax_g * s.ax_g + s.ay_g * s.ay_g + s.az_g * s.az_g)
@@ -149,7 +144,7 @@ def validate_metadata(metadata: Any) -> None:
 
 
 class ActivityClassifier:
-    """Runtime annotation only; predictions never create or resolve an alarm."""
+    """Chỉ để chú thích lúc chạy; dự đoán không bao giờ tạo hay đóng cảnh báo."""
 
     def __init__(self, model_path: str | Path | None = None):
         self._estimator = None
@@ -161,7 +156,7 @@ class ActivityClassifier:
         try:
             import joblib
             from sklearn.ensemble import RandomForestClassifier
-            # Deliberately not accepted from HTTP uploads: pickle is trusted-local only.
+            # Cố ý không nhận từ upload HTTP: pickle chỉ dùng cho tệp cục bộ tin cậy.
             bundle = joblib.load(Path(model_path))
             if not isinstance(bundle, dict):
                 raise ValueError("Expected a model bundle, not a bare estimator")

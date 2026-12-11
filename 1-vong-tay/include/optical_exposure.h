@@ -7,13 +7,13 @@
 typedef struct { uint8_t red,ir,red_clip_streak,ir_clip_streak,have_good; uint32_t changes,last_change_ms,last_good_ms; } sw_exposure;
 void sw_exposure_init(sw_exposure *state,uint32_t now);
 void sw_exposure_note_good(sw_exposure *state,uint32_t candidate_ms);
-/* Observe each fresh FIFO pair, excluding samples during LED settling. */
+/* Xét từng cặp FIFO mới, bỏ các mẫu trong lúc LED đang ổn định. */
 void sw_exposure_observe(sw_exposure *state,uint32_t red,uint32_t ir);
-/* Monotonic reduction after three clipped samples, even without a full window.
- * Does not bypass acquisition invalidation or accept a clipped SpO2 value. */
+/* Giảm dần dòng LED sau ba mẫu bị bão hòa, kể cả khi chưa đủ cửa sổ.
+ * Không bỏ qua việc vô hiệu dữ liệu thu, không chấp nhận SpO2 từ mẫu bão hòa. */
 int sw_exposure_relieve(const sw_exposure *state,uint32_t now,uint8_t *red,uint8_t *ir);
-/* Pure bounded ordinary proposal. Caller commits the desired setting before
- * writes, verifies readback, and reapplies it through bus recovery on failure. */
+/* Chỉ đề xuất mức mới trong giới hạn. Nơi gọi ghi mức mong muốn trước khi ghi thanh ghi,
+ * đọc lại để kiểm tra, và áp lại qua bước khôi phục bus nếu lỗi. */
 int sw_exposure_propose(const sw_exposure *state,uint32_t now,int good,
                        uint32_t red_dc,uint32_t ir_dc,uint32_t red_ac_x100,
                        uint32_t ir_ac_x100,uint8_t *red,uint8_t *ir);

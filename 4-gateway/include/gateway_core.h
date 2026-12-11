@@ -1,6 +1,5 @@
 #pragma once
 
-// Original SafeWear code. Wire contract: docs/protocol-v1.md.
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
@@ -12,7 +11,7 @@ constexpr size_t kPpgBytes = 70;
 constexpr size_t kEventBytes = 20;
 constexpr uint16_t kSosActive = 1U << 2;
 constexpr uint16_t kFallActive = 1U << 6;
-constexpr uint16_t kVitalActive = 1U << 9;  // VITAL_ALERT active (event code 4)
+constexpr uint16_t kVitalActive = 1U << 9;  // VITAL_ALERT đang hoạt động (mã sự kiện 4)
 constexpr size_t kActiveCapacity = 32;
 constexpr size_t kResolvedCapacity = 64;
 constexpr size_t kMaxJsonBytes = 512;
@@ -122,7 +121,7 @@ inline DecodeStatus decode(const uint8_t *data, size_t length, FrameMeta &meta) 
     if (meta.event_code < 1 || meta.event_code > 4) {
       return DecodeStatus::BadContent;
     }
-    // LOCAL_CLEAR only reports the wearable state. It never clears this alarm.
+    // LOCAL_CLEAR chỉ báo trạng thái thiết bị đeo. Nó không bao giờ xóa cảnh báo này.
     if (meta.event_code != 3) {
       meta.has_alarm = true;
       meta.alarm_id = meta.frame_id;
@@ -142,7 +141,7 @@ inline DecodeStatus decode(const uint8_t *data, size_t length, FrameMeta &meta) 
     for (size_t i = 52; i < 68; ++i) {
       if (data[i] != 0) return DecodeStatus::BadContent;
     }
-    // PPG quality flags never identify an alarm or change the alarm book.
+    // Cờ chất lượng PPG không bao giờ xác định cảnh báo hay làm đổi sổ cảnh báo.
   } else {
     if (data[44] != 1 || data[45] != 10 || read16(data + 28) != 5000 ||
         read16(data + 30) > 250 || read16(data + 66) != 0) {
@@ -240,7 +239,7 @@ class AlarmBook {
         return ObserveResult::NewAlarm;
       }
     }
-    // Capacity faults stay audible until reboot; never overwrite an open event.
+    // Lỗi đầy sổ kêu đến khi khởi động lại; không bao giờ ghi đè một sự kiện đang mở.
     overflow_ = true;
     return ObserveResult::CapacityExceeded;
   }
@@ -252,7 +251,7 @@ class AlarmBook {
         return true;
       }
     }
-    return wasResolved(id);  // Repeating a command is idempotent.
+    return wasResolved(id);  // Lặp lại lệnh không gây tác dụng thêm.
   }
 
   bool resolve(const EventId &id) {
@@ -265,7 +264,7 @@ class AlarmBook {
         return true;
       }
     }
-    return false;  // Unknown commands cannot pre-resolve a future event.
+    return false;  // Lệnh cho sự kiện chưa biết không được xử lý trước một sự kiện tương lai.
   }
 
   bool wasResolved(const EventId &id) const {
@@ -306,4 +305,4 @@ class AlarmBook {
   bool overflow_;
 };
 
-}  // namespace safewear
+}  // hết namespace safewear

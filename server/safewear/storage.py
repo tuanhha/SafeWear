@@ -1,5 +1,3 @@
-"""One serialized SQLite writer; operator alarms outlive browser/receiver restarts."""
-
 from datetime import datetime, timezone
 from contextlib import contextmanager
 import json
@@ -54,7 +52,7 @@ class Store:
 
     @contextmanager
     def transaction(self):
-        """Nested store writes share one commit, including HTTP receipt + effects."""
+        """Các lần ghi lồng nhau dùng chung một commit, gồm cả biên nhận HTTP + tác dụng."""
         with self.lock:
             outer = self._transaction_depth == 0
             if outer:
@@ -121,7 +119,7 @@ class Store:
 
     def events(self, limit=100):
         with self.lock:
-            # Open alarms must never disappear behind a page of resolved history.
+            # Cảnh báo đang mở không bao giờ bị khuất sau một trang lịch sử đã xử lý.
             active = self.db.execute("SELECT * FROM events WHERE state!='RESOLVED' ORDER BY received_at DESC")
             records = [dict(row) for row in active]
             closed = self.db.execute("SELECT * FROM events WHERE state='RESOLVED' ORDER BY received_at DESC LIMIT ?", (limit,))

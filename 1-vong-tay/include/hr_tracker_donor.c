@@ -1,13 +1,9 @@
-/* Spectral HR tracker; see hr_tracker.h. The 0.9-3 Hz bandpassed IR window is
- * decimated by two (12.5 Hz, still above the 3 Hz band edge) and a Hann-windowed
- * Goertzel power is evaluated on a 1 bpm grid, ~14k multiply-adds per call.
- * Offline replay on the 29-30 Oct raw windows matched the full-rate DFT. */
 #include "hr_tracker.h"
 #include <math.h>
 
 #define DECIMATED 100U
 #define BINS (SW_HR_TRACK_MAX_BPM-SW_HR_TRACK_MIN_BPM+1U)
-/* Static scratch keeps ~1 KB off the Cortex-M3 stack; single instance only. */
+/* Bộ đệm tĩnh để không chiếm ~1 KB ngăn xếp; chỉ dùng một thể hiện. */
 static float hann[DECIMATED], power[BINS], d[DECIMATED];
 static int hann_ready;
 static uint32_t track_bpm, last_ms;
@@ -36,7 +32,7 @@ uint32_t sw_hr_tracker_update(const float *filtered, uint32_t acf_bpm, uint32_t 
  spectrum(filtered);
  for(b=0;b<BINS;b++)if(power[b]>max)max=power[b];
  if(!(max>0))return 0;
- /* Strongest local peak; edges are not peaks but still set the scale. */
+ /* Đỉnh cục bộ mạnh nhất; hai đầu mút không phải đỉnh nhưng vẫn dùng để lấy thang đo. */
  for(b=1;b+1<BINS;b++)if(power[b]>=power[b-1] && power[b]>=power[b+1] && power[b]>top_power){
   top_power=power[b];top=SW_HR_TRACK_MIN_BPM+b;
  }

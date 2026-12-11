@@ -1,4 +1,3 @@
-"""Experimental BP inference. Only trusted local joblib artifacts may be loaded."""
 from __future__ import annotations
 
 import json
@@ -17,7 +16,7 @@ FEATURE_NAMES = (
 
 
 def extract_features(samples, window_start_ms=0, lost=0):
-    """Mirror node schema 1. Samples are (timestamp_ms, red, ir); no interpolation."""
+    """Giống schema 1 của node. Mẫu là (timestamp_ms, red, ir); không nội suy."""
     n = len(samples)
     if not 225 <= n <= 250 or lost:
         return None
@@ -81,7 +80,7 @@ class BloodPressureEstimator:
                 import joblib
                 from sklearn.ensemble import RandomForestRegressor
                 from sklearn.utils.validation import check_is_fitted
-                artifact = joblib.load(path)  # Trusted administrator-owned local file only.
+                artifact = joblib.load(path)  # Chỉ tệp cục bộ do quản trị viên tin cậy sở hữu.
                 meta = artifact["metadata"]
                 if (meta["schema"] != FEATURE_SCHEMA or meta["feature_names"] != list(FEATURE_NAMES)
                         or meta["window_ms"] != WINDOW_MS or meta["data_kind"] != "REAL"

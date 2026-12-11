@@ -52,7 +52,7 @@ void sw_features_add(sw_features *f, float x, float y, float z, uint32_t now) {
         sw_features_lost(f, 1); return;
     }
     float norm = sqrtf(x*x + y*y + z*z), tilt = 0;
-    /* Algebraically acos(z/norm), but stable in float32 near vertical. */
+    /* Về đại số là acos(z/norm), nhưng ổn định hơn với float32 khi gần phương thẳng đứng. */
     if (norm > 0) tilt = atan2f(sqrtf(x*x + y*y), z) * 57.2957795131f;
     if (f->have_previous) {
         uint32_t dt = now - f->last_ms;

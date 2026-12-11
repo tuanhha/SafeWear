@@ -1,11 +1,3 @@
-// SafeWear chest node: nRF52840 Pro Micro + Ra-02 (SX1278) + MPU6050 + SOS
-// button (P1.11 to GND) + buzzer (P1.06 via C1815) + LED (P0.15).
-// Ported from firmware/node/src/main.c and transport.c (STM32): same 5 s
-// snapshot window, 50 Hz IMU features, fall/SOS logic, journal record, event
-// priority (<=3 transmissions), latest-only snapshot and 99x airtime off-time.
-// The core logic is firmware/node/src/node_core.c compiled unchanged.
-// HR/SpO2 come from the wrist board over BLE advertising (wrist_ble.h).
-// Battery voltage is not measured (no verified divider): always 65535.
 #include <Arduino.h>
 #include <Adafruit_TinyUSB.h>
 #include <bluefruit.h>
@@ -36,12 +28,12 @@ static const uint32_t BUZZER = NRF_GPIO_PIN_MAP(1, 6);
 static const uint32_t LED = NRF_GPIO_PIN_MAP(0, 15);
 static const uint8_t MPU_ADDR = 0x68;
 
-// ---------------------------------------------------------------- RadioLib HAL
+// ---------------------------------------------------------------- HAL cho RadioLib
 class NrfBitBangHal : public RadioLibHal {
  public:
   NrfBitBangHal() : RadioLibHal(0, 1, 0, 1, 2, 3) {}
-  // Module::init() only calls hal->init(); configure SPI pins here (otherwise
-  // the first begin() reads garbage and returns -2).
+  // Module::init() chỉ gọi hal->init(); phải cấu hình chân SPI ở đây (nếu không,
+  // lần begin() đầu tiên đọc ra rác và trả về -2).
   void init() override { spiBegin(); }
   void pinMode(uint32_t pin, uint32_t mode) override {
     if (pin == RADIOLIB_NC) return;
@@ -85,7 +77,7 @@ class NrfBitBangHal : public RadioLibHal {
 static NrfBitBangHal hal;
 static SX1278 radio(new Module(&hal, LORA_NSS, LORA_DIO0, LORA_RST, RADIOLIB_NC));
 
-// ---------------------------------------------------------------- bit-banged I2C (MPU6050)
+// ---------------------------------------------------------------- I2C mềm (MPU6050)
 static void odCfg(uint32_t pin) {
   nrf_gpio_cfg(pin, NRF_GPIO_PIN_DIR_OUTPUT, NRF_GPIO_PIN_INPUT_CONNECT, NRF_GPIO_PIN_NOPULL,
                NRF_GPIO_PIN_S0D1, NRF_GPIO_PIN_NOSENSE);
@@ -147,26 +139,26 @@ static bool i2cReadRegs(uint8_t reg, uint8_t *d, int n) {
   i2cStop();
   return true;
 }
-static void i2cRecover() {  // clock out a stuck slave, then STOP
+static void i2cRecover() {  // tạo xung clock giải phóng thiết bị bị kẹt, rồi STOP
   sda(1);
   for (int i = 0; i < 9; i++) { sclLow(); i2cDelay(); sclRelease(); i2cDelay(); }
   i2cStop();
 }
 
-// ---------------------------------------------------------------- IMU (same config as node)
+// ---------------------------------------------------------------- IMU (cùng cấu hình với node)
 static bool imuOk = false;
 static uint32_t imuRetry = 0;
 static bool imuConfigure() {
   uint8_t id = 0;
-  // 0x68 MPU-6050; 0x70/0x71/0x73/0x74 MPU-6500 family sold as GY-521 "MPU6050"
-  // (0x74 seen on the chest module 2026-12-07). Registers used below match.
+  // 0x68 là MPU-6050; 0x70/0x71/0x73/0x74 là họ MPU-6500 bán dưới tên GY-521 "MPU6050"
+  // (0x74 thấy trên module bo ngực 2026-12-07). Các thanh ghi dùng bên dưới giống nhau.
   if (!i2cReadRegs(0x75, &id, 1)) return false;
   if ((id & 0x7E) != 0x68 && id != 0x70 && id != 0x71 && id != 0x73 && id != 0x74) return false;
-  return i2cWriteReg(0x6B, 0x01) &&  // PLL, wake
-         i2cWriteReg(0x1A, 0x04) &&  // DLPF ~21 Hz
+  return i2cWriteReg(0x6B, 0x01) &&  // PLL, đánh thức
+         i2cWriteReg(0x1A, 0x04) &&  // lọc thông thấp ~21 Hz
          i2cWriteReg(0x19, 19) &&    // 1 kHz / 20 = 50 Hz
          i2cWriteReg(0x1C, 0x10) &&  // +-8 g, 4096 LSB/g
-         i2cWriteReg(0x1B, 0x10);    // gyro +-1000 dps, 32.8 LSB/dps (raw stream only)
+         i2cWriteReg(0x1B, 0x10);    // con quay +-1000 dps, 32,8 LSB/dps (chỉ dùng cho luồng dữ liệu thô)
 }
 static int16_t gyroRaw[3] = {0, 0, 0};
 static bool imuRead(float *x, float *y, float *z, uint32_t now) {
@@ -177,7 +169,7 @@ static bool imuRead(float *x, float *y, float *z, uint32_t now) {
     imuOk = imuConfigure();
     if (!imuOk) return false;
   }
-  uint8_t raw[14];  // accel 0x3B..40, temperature 0x41..42 (unused), gyro 0x43..48
+  uint8_t raw[14];  // gia tốc 0x3B..40, nhiệt độ 0x41..42 (không dùng), con quay 0x43..48
   if (!i2cReadRegs(0x3B, raw, 14)) { imuOk = false; imuRetry = now; return false; }
   for (int i = 0; i < 3; i++) gyroRaw[i] = (int16_t)((uint16_t)raw[8 + 2 * i] << 8 | raw[9 + 2 * i]);
   *x = (int16_t)((uint16_t)raw[0] << 8 | raw[1]) / 4096.0f;
@@ -186,7 +178,7 @@ static bool imuRead(float *x, float *y, float *z, uint32_t now) {
   return true;
 }
 
-// ---------------------------------------------------------------- journal (LittleFS)
+// ---------------------------------------------------------------- nhật ký trạng thái (LittleFS)
 static const char *JOURNAL_PATH = "/sw_journal.bin";
 static uint32_t journalGeneration = 0;
 static void journalLoad(sw_persistent *s) {
@@ -218,12 +210,12 @@ static bool journalStore(sw_persistent *s) {
   return ok;
 }
 
-// ---------------------------------------------------------------- wrist data via BLE
+// ---------------------------------------------------------------- dữ liệu vòng tay qua BLE
 struct WristState {
   uint32_t rxMs;
   uint16_t seq, hr, spo2, hrAge, spo2Age, lost;
-  uint16_t minHr, minSpo2;        // wrist 1-minute summary (25-byte payload), 65535 = none
-  uint8_t minHrAge, minSpo2Age;   // seconds since that minute closed, 255 = none
+  uint16_t minHr, minSpo2;        // tổng hợp 1 phút của vòng tay (gói 25 byte), 65535 = không có
+  uint8_t minHrAge, minSpo2Age;   // số giây kể từ khi phút đó đóng, 255 = không có
   uint8_t flags;
   int8_t rssi;
 };
@@ -234,7 +226,7 @@ static uint16_t get16(const uint8_t *p) { return (uint16_t)p[0] | ((uint16_t)p[1
 static void scanCallback(ble_gap_evt_adv_report_t *report) {
   uint8_t m[32];
   uint8_t len = Bluefruit.Scanner.parseReportByType(report, BLE_GAP_AD_TYPE_MANUFACTURER_SPECIFIC_DATA, m, sizeof(m));
-  bool v2 = len >= WRIST_ADV_LEN;  // 25-byte payload carries the 1-minute summary
+  bool v2 = len >= WRIST_ADV_LEN;  // gói 25 byte có bản tổng hợp 1 phút
   if (len >= WRIST_ADV_LEN_V1 && m[0] == 0xFF && m[1] == 0xFF && m[2] == 'H' && m[3] == WRIST_ADV_VERSION) {
     WristState w;
     w.rxMs = millis();
@@ -264,7 +256,7 @@ static WristState wristSnapshot() {
   return w;
 }
 
-// ---------------------------------------------------------------- feedback
+// ---------------------------------------------------------------- còi và đèn
 static uint32_t buzzerUntil = 0;
 static void beepFor(uint32_t ms, uint32_t now) {
   buzzerUntil = now + ms;
@@ -273,17 +265,17 @@ static void beepFor(uint32_t ms, uint32_t now) {
 }
 static void feedback(bool active, bool fault, uint32_t now) {
   if (buzzerUntil && (int32_t)(now - buzzerUntil) >= 0) { buzzerUntil = 0; nrf_gpio_pin_clear(BUZZER); }
-  // Demo build (user 2026-12-11): a latched alarm keeps sounding (0.5 s on / 0.5 s off)
-  // until the wearer clears it with the 5 s button hold.
+  // Bản demo (2026-12-11): cảnh báo đã chốt kêu liên tục (0,5 s kêu / 0,5 s nghỉ)
+  // đến khi người đeo giữ nút 5 s để hủy.
   if (!buzzerUntil) ((active && (now / 500) % 2 == 0) ? nrf_gpio_pin_set(BUZZER) : nrf_gpio_pin_clear(BUZZER));
   bool led;
-  if (active) led = (now / 250) % 2;          // alarm: 2 Hz blink
-  else if (fault) led = (now % 2000) < 100;   // fault: short blip every 2 s
-  else led = (now % 5000) < 30;               // OK: tiny blip every 5 s
+  if (active) led = (now / 250) % 2;          // cảnh báo: nháy 2 Hz
+  else if (fault) led = (now % 2000) < 100;   // lỗi: chớp ngắn mỗi 2 s
+  else led = (now % 5000) < 30;               // bình thường: chớp rất ngắn mỗi 5 s
   led ? nrf_gpio_pin_set(LED) : nrf_gpio_pin_clear(LED);
 }
 
-// ---------------------------------------------------------------- transport (port of node transport.c)
+// ---------------------------------------------------------------- truyền LoRa (chuyển từ transport.c của node)
 static uint8_t snapshotFrame[70];
 static bool snapshotPending = false;
 struct PendingEvent { uint8_t bytes[20]; uint8_t attempts; };
@@ -314,7 +306,7 @@ static bool radioInit() {
 static void transportInit(uint32_t now) {
   healthy = radioInit();
   retryMs = now;
-  eligibleMs = now + 3200;  // protocol boot cooldown
+  eligibleMs = now + 3200;  // thời gian chờ sau khởi động theo giao thức
 }
 static void transportSnapshot(const uint8_t f[70]) {
   memcpy(snapshotFrame, f, 70);
@@ -335,7 +327,7 @@ static bool startSend(const uint8_t *data, uint16_t length, uint32_t now) {
   return st == RADIOLIB_ERR_NONE;
 }
 static void sentOrTimedOut(uint32_t now, bool success) {
-  radio.finishTransmit();  // standby + clear IRQ before the off-time
+  radio.finishTransmit();  // về chế độ chờ + xóa ngắt trước thời gian nghỉ
   uint32_t elapsed = now - txStart;
   uint32_t minimumOff = currentLength == 20 ? 1401 : 3175;
   uint32_t off = elapsed * 99;
@@ -386,24 +378,24 @@ static void transportService(uint32_t now, bool durable) {
   }
 }
 
-// ---------------------------------------------------------------- node logic (port of node main.c)
+// ---------------------------------------------------------------- logic node (chuyển từ main.c của node)
 static sw_persistent persistent;
 static sw_features features;
 static sw_button button;
-// Demo build: while a FALL/VITAL alarm is latched, a 5 s hold clears it locally and a
-// 1-5 s press escalates to MANUAL_SOS on release. The shared core escalates at 1 s while
-// still held, which made its 5 s clear unreachable from a fall. Idle/SOS: core unchanged.
+// Bản demo: khi đang chốt cảnh báo NGÃ/SINH HIỆU, giữ nút 5 s thì hủy tại chỗ, còn nhấn
+// 1-5 s rồi nhả thì nâng lên MANUAL_SOS. Lõi dùng chung nâng lên SOS ngay ở giây thứ 1 khi
+// vẫn đang giữ, nên không bao giờ hủy được cảnh báo ngã bằng giữ 5 s. Lúc rảnh/SOS: giữ như lõi.
 static uint8_t demoFallButton(uint8_t action, uint32_t now) {
   static bool wasPressed = false, armed = false, done = false;
   const uint8_t k = persistent.kind;
   const bool pressed = button.stable;
   uint8_t out = action;
   if (k == SW_FALL_SUSPECT || k == SW_VITAL_ALERT) {
-    if (action == SW_MANUAL_SOS) out = 0;  // deferred to release
+    if (action == SW_MANUAL_SOS) out = 0;  // để đến lúc nhả nút mới quyết định
     const uint32_t held = now - button.pressed_since;
     if (!pressed) {
       if (wasPressed && armed && !done && held >= 1000) out = SW_MANUAL_SOS;
-      armed = true;  // a press counts only if it began after the alarm
+      armed = true;  // chỉ tính lần nhấn bắt đầu sau khi có cảnh báo
       done = false;
     } else if (armed && !done && held >= 5000) {
       out = SW_LOCAL_CLEAR;
@@ -443,7 +435,7 @@ static void eventTransition(uint8_t code, uint8_t reason, uint32_t now) {
     persistent.active_boot = header.boot_id;
     persistent.active_sequence = header.sequence;
   }
-  beepFor(persistent.kind ? 600 : 120, now);  // local feedback before the flash write
+  beepFor(persistent.kind ? 600 : 120, now);  // báo bằng còi trước khi ghi flash
   persistTransition(now);
   uint8_t encoded[20];
   sw_encode_event(encoded, &header, code, reason);
@@ -453,18 +445,18 @@ static void eventTransition(uint8_t code, uint8_t reason, uint32_t now) {
                 : code == SW_VITAL_ALERT ? "VITAL_ALERT" : "FALL_SUSPECT",
                 (unsigned long)header.sequence, journalDirty ? "FAILED" : "ok");
 }
-// ---------------------------------------------------------------- vital fusion (2026-12-11)
-// Wrist 1-minute HR/SpO2 summary + chest IMU. Thresholds: SpO2 < 90 % (hypoxemia; watch 90-94), severe < 85 %,
-// HR < 50 or > 120 bpm, matching the wrist OLED alert. "Still": std of |a| over a 5 s window
-// < 0.05 g (chest dataset 2026-11/12: stand/sit/lie medians 0.016-0.020 g, walk p5 0.061 g);
-// still minute = >= 8 of the last 12 windows still.
-//  - after a FALL_SUSPECT (<= 180 s): SpO2 < 92 % or abnormal HR escalates to VITAL_ALERT;
-//  - still: severe SpO2 at once, or SpO2 < 90 / abnormal HR in 2 consecutive minutes -> VITAL_ALERT;
-//  - moving: a low reading is treated as a likely motion artifact (logged, no alarm).
-// reason bits for VITAL_ALERT: bit0 threshold, bit2 SpO2 low, bit3 HR abnormal, bit4 after fall.
+// ---------------------------------------------------------------- hợp nhất sinh hiệu (2026-12-11)
+// Tổng hợp HR/SpO2 1 phút của vòng tay + IMU bo ngực. Ngưỡng: SpO2 < 90 % (thiếu oxy; 90-94 theo dõi),
+// nặng < 85 %, HR < 50 hoặc > 120 bpm, khớp cảnh báo trên OLED vòng tay. "Nằm yên": độ lệch chuẩn
+// của |a| trong cửa sổ 5 s < 0,05 g (dữ liệu bo ngực 11-12/2026: đứng/ngồi/nằm trung vị
+// 0,016-0,020 g, đi bộ p5 0,061 g); phút nằm yên = >= 8 trong 12 cửa sổ gần nhất là yên.
+// - sau FALL_SUSPECT (<= 180 s): SpO2 < 92 % hoặc HR bất thường -> nâng lên VITAL_ALERT;
+// - nằm yên: SpO2 nặng thì báo ngay, hoặc SpO2 < 90 / HR bất thường 2 phút liền -> VITAL_ALERT;
+// - đang cử động: số thấp coi như nhiễu do chuyển động (ghi log, không báo).
+// Bit lý do của VITAL_ALERT: bit0 vượt ngưỡng, bit2 SpO2 thấp, bit3 HR bất thường, bit4 sau ngã.
 static const float STILL_STD_G = 0.05f;
-static uint16_t stillBits = 0;   // last 12 windows, bit0 newest
-static uint8_t stillWindows = 0; // windows recorded so far (max 12)
+static uint16_t stillBits = 0;   // 12 cửa sổ gần nhất, bit0 là mới nhất
+static uint8_t stillWindows = 0; // số cửa sổ đã ghi (tối đa 12)
 static uint32_t lastMinuteEnd = 0;
 static uint8_t lowMinutes = 0;
 static void noteStillness(const sw_features *f) {
@@ -485,7 +477,7 @@ static void vitalService(const WristState &w, uint32_t now) {
   uint8_t age = hasHr ? w.minHrAge : w.minSpo2Age;
   if (hasHr && hasSp && w.minSpo2Age < age) age = w.minSpo2Age;
   uint32_t minuteEnd = w.rxMs - (uint32_t)age * 1000U;
-  if (lastMinuteEnd && (int32_t)(minuteEnd - lastMinuteEnd) < 30000) return;  // same minute
+  if (lastMinuteEnd && (int32_t)(minuteEnd - lastMinuteEnd) < 30000) return;  // vẫn là phút cũ
   lastMinuteEnd = minuteEnd;
   bool spLow = hasSp && w.minSpo2 < 9000, spSevere = hasSp && w.minSpo2 < 8500;
   bool spAfterFall = hasSp && w.minSpo2 < 9200;
@@ -519,17 +511,17 @@ static void makeSnapshot(uint32_t now) {
   bool seen = w.rxMs && now - w.rxMs <= 5000;
   uint32_t since = now - w.rxMs;
   uint32_t hrAge = (uint32_t)w.hrAge + since, spo2Age = (uint32_t)w.spo2Age + since;
-  // The wrist sends what its OLED shows (live, held or 1-minute summary) with the true age;
-  // forward it like SpO2 so the web matches the wrist.
+  // Vòng tay gửi đúng số đang hiện trên OLED (tức thời, đang giữ hoặc tổng hợp 1 phút) kèm tuổi thật;
+  // chuyển tiếp giống SpO2 để web khớp với vòng tay.
   bool hrOk = seen && (w.flags & WRIST_HR_VALID) && w.hrAge != 65535 && hrAge <= 65000;
-  // The wrist holds its last qualified SpO2 for up to 60 s with its true age;
-  // forward it while the age still fits the u16 field (60 s + 5 s BLE slack).
+  // Vòng tay giữ SpO2 đạt gần nhất tối đa 60 s kèm tuổi thật;
+  // chuyển tiếp khi tuổi còn vừa trường u16 (60 s + 5 s dư cho BLE).
   bool spo2Ok = seen && (w.flags & WRIST_SPO2_VALID) && w.spo2Age != 65535 && spo2Age <= 65000;
   s.hr = hrOk ? w.hr : SW_UNKNOWN;
   s.spo2 = spo2Ok ? w.spo2 : SW_UNKNOWN;
   s.hr_age = hrOk ? (uint16_t)hrAge : SW_UNKNOWN;
   s.spo2_age = spo2Ok ? (uint16_t)spo2Age : SW_UNKNOWN;
-  s.battery_mv = SW_UNKNOWN;  // not measured: no verified divider
+  s.battery_mv = SW_UNKNOWN;  // chưa đo: chưa có mạch chia áp đã kiểm
   uint16_t lostDelta = 0;
   if (seen) {
     lostDelta = (uint16_t)(w.lost - wristLostAtLastSnapshot);
@@ -565,10 +557,10 @@ static void makeSnapshot(uint32_t now) {
 
 static uint32_t nextImu, nextWindow;
 
-// Debug raw IMU stream for offline data collection (docs/ml-data.md): off by
-// default; host sends 'r' to start, 's' to stop. Line: "I <ms> <ax> <ay> <az> <gx> <gy> <gz>"
-// with raw MPU6050 counts at 4096 LSB/g and 32.8 LSB/dps. Never blocks the loop: a line that
-// does not fit the USB FIFO is dropped and counted.
+// Luồng IMU thô để thu dữ liệu ngoại tuyến (docs/ml-data.md): mặc định tắt;
+// máy tính gửi 'r' để bật, 's' để tắt. Mỗi dòng: "I <ms> <ax> <ay> <az> <gx> <gy> <gz>"
+// là số đếm thô của MPU6050 với 4096 LSB/g và 32,8 LSB/dps. Không bao giờ chặn vòng lặp:
+// dòng nào không vừa FIFO USB thì bỏ và đếm lại.
 static bool rawStream = false;
 static uint32_t rawDropped = 0;
 static void mlPrintHistory();
@@ -579,7 +571,7 @@ static void serviceSerialCommands() {
     else if (c == 's') { rawStream = false; Serial.printf("RAW off dropped=%lu\n", (unsigned long)rawDropped); }
     else if (c == 'h') mlPrintHistory();
   }
-  if (rawStream && !Serial) rawStream = false;  // host closed the port
+  if (rawStream && !Serial) rawStream = false;  // máy tính đã đóng cổng
 }
 static void streamRaw(float x, float y, float z, uint32_t now) {
   if (!rawStream) return;
@@ -590,22 +582,23 @@ static void streamRaw(float x, float y, float z, uint32_t now) {
   else rawDropped++;
 }
 
-// ---------------------------------------------------------------- on-board ML fall detector
-// Every 1 s the last 5 s of IMU samples go through the same schema-1 features as the LoRa
-// snapshot, then the upright features and the random forest in fall_model.h
-// (tools/export_fall_model_c.py). 2 consecutive windows with >= 10/15 trees voting fall and a
-// tilt >= 70 deg -> FALL_SUSPECT event (mlFallService).
+// ---------------------------------------------------------------- phát hiện ngã bằng ML trên bo
+// Mỗi 1 s, lấy 5 s mẫu IMU gần nhất, tính cùng đặc trưng schema-1 như gói LoRa,
+// rồi tính đặc trưng theo phương thẳng đứng và chạy rừng ngẫu nhiên trong fall_model.h
+// (tools/export_fall_model_c.py). 2 cửa sổ liên tiếp có >= 10/15 cây bỏ phiếu ngã và
+// nghiêng >= 70 độ -> sự kiện FALL_SUSPECT (mlFallService).
 #include "fall_model.h"
-static const double ML_UP[3] = {-0.0927778, -0.0458843, 0.9647808};  // new chest unit calibration 2026-12-11
-// 10/15 x2 (was 11/15 x3, which missed the user's first real fall on 2026-12-11): same 18/18 first-impact
-// recall in leave-one-session-out replay, false triggers 2.9/h vs 1.7/h, median delay 2.3 s vs 3.3 s.
+static const double ML_UP[3] = {-0.0927778, -0.0458843, 0.9647808};  // hiệu chuẩn bo ngực mới 2026-12-11
+// 10/15 x2 (trước là 11/15 x3, đã bỏ lỡ cú ngã thật đầu tiên ngày 2026-12-11): vẫn bắt 18/18 cú ngã
+// khi phát lại kiểu bỏ-một-phiên, báo nhầm 2,9/giờ so với 1,7/giờ, độ trễ trung vị 2,3 s so với 3,3 s.
 static const uint8_t ML_NEED_VOTES = 10, ML_CONSECUTIVE = 2;
-// Posture gate (2026-12-11, after 10/15 x2 alarmed twice while running with 14/15 votes): a window only
-// counts if the body tilted >= 70 deg from upright (max over 0.5 s means in the 5 s window). In all
-// recorded sessions run max 57 deg, jump p95 63, walk/stumble/sit_hard <= 72; fall windows p5 88 deg.
+// Cổng tư thế (2026-12-11, sau khi 10/15 x2 báo nhầm hai lần lúc chạy với 14/15 phiếu): cửa sổ chỉ
+// được tính nếu thân người nghiêng >= 70 độ so với tư thế đứng (lớn nhất của các trung bình 0,5 s
+// trong cửa sổ 5 s). Trong mọi phiên đã ghi: chạy tối đa 57 độ, nhảy p95 63, đi/vấp/ngồi mạnh <= 72;
+// cửa sổ ngã p5 là 88 độ.
 static const float ML_MIN_TILT_DEG = 70.0f;
 static float mlLastTilt = 0;
-// RAM log of episodes with any window >= 6 votes (lost on power off); 'h' on USB serial prints it.
+// Nhật ký trong RAM các đợt có cửa sổ >= 6 phiếu (mất khi tắt nguồn); gửi 'h' qua USB để in ra.
 struct MlEpisode { uint32_t startMs; uint8_t maxVotes, maxStreak, windows, maxTilt; bool alarm; };
 static MlEpisode mlHist[32];
 static uint8_t mlHistN = 0, mlHistNext = 0;
@@ -649,8 +642,8 @@ static void mlPush(float x, float y, float z, uint32_t now) {
   if (mlCount < 300) mlCount++;
 }
 
-// Returns tree votes for the 5 s ending at the newest sample, or -1 if the window is invalid
-// (a missed IMU read leaves a >60 ms gap, which sw_features_finish rejects).
+// Trả về số phiếu của các cây cho 5 s kết thúc ở mẫu mới nhất, hoặc -1 nếu cửa sổ không hợp lệ
+// (một lần đọc IMU hỏng để lại khoảng trống >60 ms, sw_features_finish sẽ từ chối).
 static int mlEvaluate() {
   if (mlCount < 250) return -1;
   uint32_t last = mlRing[(mlHead + 299) % 300].t, start = last - 4980;
@@ -660,12 +653,12 @@ static int mlEvaluate() {
   double cx = 0, cy = 0, cz = 0;
   uint8_t cn = 0;
   mlLastTilt = 0;
-  for (uint16_t k = mlCount; k > 0; --k) {  // oldest first
+  for (uint16_t k = mlCount; k > 0; --k) {  // cũ nhất trước
     const MlSample &s = mlRing[(mlHead + 300 - k) % 300];
     if ((int32_t)(s.t - start) < 0) continue;
     sw_features_add(&wf, s.x, s.y, s.z, s.t);
     cx += s.x; cy += s.y; cz += s.z;
-    if (++cn == 25) {  // 0.5 s mean -> tilt from upright
+    if (++cn == 25) {  // trung bình 0,5 s -> góc nghiêng so với tư thế đứng
       double n = sqrt(cx * cx + cy * cy + cz * cz);
       if (n > 0) {
         double c = (cx * ML_UP[0] + cy * ML_UP[1] + cz * ML_UP[2]) / (n * un0);
@@ -685,8 +678,8 @@ static int mlEvaluate() {
   return sw_fall_model_votes(f);
 }
 
-// Demo/product build (env chest-demo): the on-board model replaces the threshold rule as the
-// FALL_SUSPECT trigger; SOS, VITAL_ALERT, journal, buzzer and LoRa events behave as in production.
+// Bản demo/sản phẩm (env chest-demo): mô hình trên bo thay luật ngưỡng làm nguồn kích hoạt
+// FALL_SUSPECT; SOS, VITAL_ALERT, nhật ký, còi và sự kiện LoRa chạy như bản thật.
 static void mlFallService(uint32_t now) {
   if ((int32_t)(now - mlNext) < 0) return;
   mlNext = now + ML_STRIDE_MS;
@@ -707,7 +700,7 @@ static void mlFallService(uint32_t now) {
 
 void setup() {
   nrf_gpio_cfg_output(VCC_CTRL);
-  nrf_gpio_pin_set(VCC_CTRL);  // 3.3 V rail for Ra-02/MPU/buzzer
+  nrf_gpio_pin_set(VCC_CTRL);  // bật nguồn 3,3 V cho Ra-02/MPU/còi
   nrf_gpio_cfg_output(BUZZER);
   nrf_gpio_pin_clear(BUZZER);
   nrf_gpio_cfg_output(LED);
@@ -725,10 +718,10 @@ void setup() {
   journalLoad(&persistent);
   ++persistent.boot_counter;
   if (!persistent.boot_counter) ++persistent.boot_counter;
-  delay(100);  // rail settle
+  delay(100);  // chờ nguồn ổn định
   uint32_t now = millis();
-  persistTransition(now);  // boot identity must be durable before any frame
-  if (persistent.kind) beepFor(600, now);  // recovered active alarm
+  persistTransition(now);  // định danh khởi động phải được lưu bền trước khi gửi khung nào
+  if (persistent.kind) beepFor(600, now);  // khôi phục cảnh báo đang hoạt động
   Serial.printf("boot_id=%lu journal %s, recovered alarm kind=%u\n", (unsigned long)persistent.boot_counter,
                 journalDirty ? "WRITE FAILED" : "ok", persistent.kind);
 
@@ -758,7 +751,7 @@ void loop() {
   bool sosPressed = nrf_gpio_pin_read(SOS_PIN) == 0;
   static bool sosLogged = false;
   static uint32_t sosSince = 0;
-  if (sosPressed != sosLogged) {  // raw pin log: helps check the button wiring
+  if (sosPressed != sosLogged) {  // log mức chân thô: giúp kiểm tra dây nút bấm
     Serial.printf("SOS pin %s (previous state lasted %lu ms)\n", sosPressed ? "PRESSED" : "released",
                   (unsigned long)(now - sosSince));
     sosLogged = sosPressed;
@@ -769,7 +762,7 @@ void loop() {
   if (action) eventTransition(action, 0x02, now);
   if (journalDirty && now - journalRetry >= 1000) persistTransition(now);
 
-  // Close the half-open window BEFORE adding a sample at its end.
+  // Đóng cửa sổ nửa mở TRƯỚC khi thêm mẫu nằm đúng ở mép cuối của nó.
   if ((int32_t)(now - nextWindow) >= 0) {
     makeSnapshot(now);
     do { nextWindow += 5000; } while ((int32_t)(now - nextWindow) >= 0);

@@ -1,4 +1,3 @@
-"""Bounded HTTP envelope; commit receipt, decoder effects and dedup atomically."""
 from copy import deepcopy
 import hashlib
 import json
@@ -142,8 +141,8 @@ class HttpIngress:
             raise UplinkError(403,"Gateway chưa được cấu hình cho trạm này")
         digest = hashlib.sha256(line).hexdigest()
         receiver = self.receiver
-        # Processing is synchronous on the app event loop, with no await inside the
-        # transaction, so clients cannot observe an uncommitted intermediate state.
+        # Xử lý đồng bộ trên vòng sự kiện của app, không có await trong giao dịch,
+        # nên client không thấy được trạng thái trung gian chưa commit.
         saved = {name:deepcopy(getattr(receiver,name)) for name in
                  ("nodes","last_gateway_seen","radio_ok","transport","gateway_stats","volatile_events")}
         reference = _alarm_reference(frame)
@@ -175,7 +174,7 @@ class HttpIngress:
                 setattr(receiver,name,value)
             receiver._storage_failed()
             if reference and known_checked and known is None:
-                # Visible as explicitly volatile, never as durable transport ACK.
+                # Hiện rõ là tạm thời, không bao giờ coi là ACK truyền đã lưu bền.
                 receiver._volatile_alarm(*reference)
             raise UplinkError(503,"Chưa lưu được gói; Gateway cần gửi lại") from None
         receiver.counters["http_duplicates" if duplicate else "http_accepted"] += 1

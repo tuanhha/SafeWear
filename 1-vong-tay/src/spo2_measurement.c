@@ -1,6 +1,3 @@
-/* SafeWear bench integration. Optical gate reused from node/src/sensors.c.
- * Maxim/SparkFun algorithm is linked from node, with its pinned notices intact.
- * Experimental signal qualification, not physiological validation. */
 #include "spo2_measurement.h"
 #include "algorithm_by_RF.h"
 #include "hr_tracker.h"
@@ -16,7 +13,7 @@ static uint32_t pending[5], pending_ms[5], pending_count;
 static uint32_t ac_ring[SW_BENCH_SPO2_SURGE_WINDOWS], ac_count;
 static uint32_t anchor_centi, anchor_ms, anchor_valid;
 static void set_anchor(uint32_t value,uint32_t now){anchor_centi=value;anchor_ms=now;anchor_valid=1;}
-/* Low values must be reachable from the last accepted candidate by a plausible descent. */
+/* Giá trị thấp phải đi tới được từ ứng viên được chấp nhận gần nhất bằng một đợt giảm hợp lý. */
 static int descent_ok(uint32_t value,uint32_t now){
  uint32_t allowed,drop;
  if(value>=SW_BENCH_SPO2_LOW_CENTI)return 1;
@@ -58,7 +55,7 @@ static uint32_t median(uint32_t *values,uint32_t count) {
 
 void sw_bench_spo2_invalidate(uint32_t reason) {
  clear_output();rf_reset();sw_hr_tracker_reset();ac_count=0;
- /* Short acquisition glitches keep the descent anchor; a new contact does not. */
+ /* Lỗi thu ngắn vẫn giữ mốc giảm; tiếp xúc mới thì không. */
  if(reason==SW_BENCH_SPO2_CONTACT || reason==SW_BENCH_SPO2_CLIPPED || reason==SW_BENCH_SPO2_WARMUP)anchor_valid=0;
  result.correlation_ppm=1000000U;result.periodicity_ppm=0;
  result.reason = reason;
@@ -73,8 +70,8 @@ void sw_bench_spo2_init(void) {
 }
 
 void sw_bench_spo2_push(uint32_t r, uint32_t ir, uint32_t now) {
- /* SparkFun MAX3010x 72d5308: FIFO channels carry 18-bit ADC values.
-  * Keep original words/counters in main diagnostics for investigation. */
+ /* SparkFun MAX3010x 72d5308: các kênh FIFO mang giá trị ADC 18 bit.
+  * Giữ từ và bộ đếm gốc trong chẩn đoán chính để điều tra. */
  r &= 0x3ffffUL;
  ir &= 0x3ffffUL;
  if (r < 1000U || ir < 1000U) {
@@ -102,8 +99,8 @@ void sw_bench_spo2_push(uint32_t r, uint32_t ir, uint32_t now) {
  have_sample = 1;
 }
 
-/* Qualification now follows RF's detrended correlation and periodicity.
- * Contact/clipping and finite-window energy still checked independently. */
+/* Việc đánh giá chất lượng theo tương quan đã khử xu hướng và tính tuần hoàn của RF.
+ * Tiếp xúc/bão hòa và năng lượng cửa sổ vẫn được kiểm tra riêng. */
 static int optical_quality(void) {
  double sr = 0, si = 0, rr = 0, ii = 0;
  uint32_t i;
@@ -155,8 +152,8 @@ void sw_bench_spo2_poll(uint32_t now) {
  }
  rf_heart_rate_and_oxygen_saturation(infrared, SW_BENCH_SPO2_SAMPLES,
      red, &computed_spo2, &sv, &computed_hr, &hv,&periodicity,&correlation);
- /* HR comes from the spectral tracker when RF produced a filtered window; it
-  * is seeded and resynchronised by RF's ACF HR. SpO2 gating is unchanged. */
+ /* HR lấy từ bộ bám phổ khi RF có cửa sổ đã lọc; bộ bám được khởi tạo
+  * và đồng bộ lại bằng HR tự tương quan của RF. Cổng SpO2 không đổi. */
  {const float *filtered=rf_filtered_ir();uint32_t acf=hv?(uint32_t)computed_hr:0U;
   hr=filtered?sw_hr_tracker_update(filtered,acf,now):acf;}
  rf_signal_stats(stats);
@@ -164,8 +161,8 @@ void sw_bench_spo2_poll(uint32_t now) {
  result.red_ac_x100=(uint32_t)(stats[2]*100.0f+0.5f);result.ir_ac_x100=(uint32_t)(stats[3]*100.0f+0.5f);
  result.red_cv_ppm=stats[0]>0?(uint32_t)(stats[2]/stats[0]*1000000.0f):0;
  result.ir_cv_ppm=stats[1]>0?(uint32_t)(stats[3]/stats[1]*1000000.0f):0;
- /* Compare with the smallest recent IR AC; every calculation enters the ring,
-  * so a sustained new level is accepted after WINDOWS calculations. */
+ /* So với AC IR nhỏ nhất gần đây; mọi lần tính đều vào vòng đệm,
+  * nên một mức mới kéo dài sẽ được chấp nhận sau WINDOWS lần tính. */
  if(result.ir_ac_x100){
   uint32_t low=UINT32_MAX;
   for(i=0;i<ac_count;i++)if(ac_ring[i]<low)low=ac_ring[i];
@@ -177,8 +174,8 @@ void sw_bench_spo2_poll(uint32_t now) {
  result.periodicity_ppm=(uint32_t)(fmaxf(0,fminf(2.0f,periodicity))*1000000.0f);
  r=rf_last_ratio();
  if (!hv || !sv || correlation<SW_BENCH_SPO2_MIN_CORRELATION || !isfinite(computed_spo2) || computed_spo2 < 0 || computed_spo2 > 100 || !isfinite(r) || r<=0.02f || r>=1.84f) {
-  /* A rejected current candidate never publishes a held value. Retain only
-   * recent accepted candidates for recovery; acquisition faults clear all. */
+  /* Ứng viên hiện tại bị từ chối thì không bao giờ công bố giá trị đang giữ. Chỉ giữ
+   * các ứng viên được chấp nhận gần đây để khôi phục; lỗi thu thì xóa hết. */
   clear_current();
   if(hr){result.hr_bpm=hr;result.hr_valid=1;result.hr_result_ms=now;}
   if(stats[2]<4 || stats[3]<4){result.reason=SW_BENCH_SPO2_WEAK;result.weak_rejections++;}
@@ -193,21 +190,21 @@ void sw_bench_spo2_poll(uint32_t now) {
  result.ratio_ppm=(uint32_t)(r*1000000.0f+0.5f);
  descent=descent_ok(value,now);
  if(surge || !descent){
-  /* Motion or an implausible low step neither shows nor builds consensus for
-   * a re-anchor. R >= 1 is accepted only on a confirmed descent. */
+  /* Chuyển động hoặc bước giảm thấp vô lý không được hiện, cũng không được góp vào việc
+   * đặt lại mốc. R >= 1 chỉ được chấp nhận trong một đợt giảm đã xác nhận. */
   pending_count=0;result.centi_percent=SW_BENCH_SPO2_UNKNOWN;
   result.median_count=history_count;result.mad_centi=0;
   result.reason=surge?SW_BENCH_SPO2_MOTION:r>=SW_BENCH_SPO2_MAX_RATIO?SW_BENCH_SPO2_RATIO_HIGH:SW_BENCH_SPO2_LOW_UNCONFIRMED;
-  /* The time allowance covers gaps without usable candidates (e.g. motion),
-   * not time spent watching an implausible low plateau: a false plateau that
-   * lasts (one lasted 43 s) must not become "plausible" by waiting. */
+  /* Khoảng thời gian cho phép chỉ bù cho các đoạn không có ứng viên dùng được (ví dụ chuyển động),
+   * không bù cho thời gian ngồi xem một mức thấp vô lý: một mức thấp giả kéo dài
+   * (có lần kéo dài 43 s) không được trở thành "hợp lý" chỉ vì chờ đủ lâu. */
   if(!surge && anchor_valid)anchor_ms=now;
   return;
  }
  if(history_count>=3?distance(value,median(history,history_count))>SW_BENCH_SPO2_JUMP_CENTI:pending_count>0){
-  /* Hold back a jump until enough mutually consistent candidates confirm it.
-   * Display stays blank meanwhile; it never repeats the older median. Once
-   * the old history ages out, unconfirmed candidates still need consensus. */
+  /* Giữ lại một bước nhảy đến khi đủ ứng viên khớp nhau xác nhận.
+   * Trong lúc đó màn hình để trống; không lặp lại trung vị cũ. Khi lịch sử cũ đã hết hạn,
+   * ứng viên chưa xác nhận vẫn cần đồng thuận. */
   if(pending_count && distance(value,median(pending,pending_count))>SW_BENCH_SPO2_JUMP_CENTI)pending_count=0;
   append(pending,pending_ms,&pending_count,value,now);
   if(pending_count<SW_BENCH_SPO2_REANCHOR_COUNT){

@@ -1,4 +1,3 @@
-/* SafeWear data adapter and operator UI. No telemetry is fabricated in this client. */
 'use strict';
 const byId = id => document.getElementById(id);
 const cards = new Map();
@@ -31,13 +30,13 @@ function renderNode(node){
   setText(card,'.worker-name',node.name);setText(card,'.worker-avatar',String(node.id).padStart(2,'0'));
   const online=node.connection==='online', badge=card.querySelector('.node-status');
   badge.className=`node-status status-badge ${online?'online':'offline'}`;badge.textContent=online?'Đang kết nối':'Mất kết nối';
-  // Wrist SpO2 is measured only in still moments; between them show the last
-  // qualified reading, dimmed, with when it was measured.
+  // SpO2 cổ tay chỉ đo được lúc tay yên; giữa các lần đó hiện số đạt gần nhất,
+  // làm mờ, kèm thời điểm đo.
   const spo2Held=node.spo2==null&&node.spo2_last!=null;
   const hrHeld=node.hr==null&&node.hr_last!=null;
   setText(card,'.hr',node.hr!=null?Math.round(node.hr):hrHeld?Math.round(node.hr_last):'—');
   card.querySelector('.hr').classList.toggle('held',hrHeld);
-  // Whole percent, rounded like the wrist OLED ((centi+50)/100), so the web shows the same number.
+  // Làm tròn số nguyên giống OLED vòng tay ((centi+50)/100) để web hiện cùng con số.
   setText(card,'.spo2',node.spo2!=null?Math.round(node.spo2):spo2Held?Math.round(node.spo2_last):'—');
   card.querySelector('.spo2').classList.toggle('held',spo2Held);
   const bp=node.blood_pressure||{},bpOk=Number.isFinite(bp.systolic_mmhg)&&Number.isFinite(bp.diastolic_mmhg);
@@ -122,7 +121,7 @@ setInterval(()=>{
     const stale=structuredClone(lastState);stale.source_status.gateway='offline';stale.nodes.forEach(n=>{n.hr=null;n.spo2=null;n.connection='offline';n.blood_pressure={...n.blood_pressure,status:'stale',systolic_mmhg:null,diastolic_mmhg:null};});render(stale);
   }
 },1000);
-// Sidebar: highlight the section in view (click or scroll); opening "Trạng thái hệ thống" expands it.
+// Thanh bên: tô mục đang xem (bấm hoặc cuộn); mở "Trạng thái hệ thống" thì tự bung ra.
 const navItems=[...document.querySelectorAll('.sidebar .nav-item')];
 function selectNav(id){navItems.forEach(a=>{const on=a.getAttribute('href')===`#${id}`;a.classList.toggle('selected',on);on?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current');});}
 let navLock=0;

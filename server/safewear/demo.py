@@ -1,5 +1,3 @@
-"""Explicit simulation only; synthesizes valid wire bytes, never a validated ML dataset."""
-
 import asyncio
 import json
 import secrets

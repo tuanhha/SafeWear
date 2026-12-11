@@ -13,7 +13,7 @@
 #define SW_FALL_ACTIVE (1U << 6)
 #define SW_SENSOR_GAP (1U << 7)
 #define SW_VITAL_ACTIVE (1U << 9)
-/* VITAL_ALERT (2026-12-11): chest fusion of wrist 1-minute HR/SpO2 with chest IMU stillness/fall. */
+/* VITAL_ALERT (2026-12-11): bo ngực hợp nhất HR/SpO2 phút của vòng tay với trạng thái nằm yên/ngã từ IMU. */
 enum { SW_MANUAL_SOS = 1, SW_FALL_SUSPECT = 2, SW_LOCAL_CLEAR = 3, SW_VITAL_ALERT = 4 };
 typedef struct {
     uint16_t node_id; uint32_t boot_id, sequence, uptime_ms;

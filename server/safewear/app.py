@@ -1,5 +1,3 @@
-"""Local API; ingestion, SQLite and alarms run for the app lifespan, not the browser."""
-
 import argparse
 import asyncio
 from contextlib import asynccontextmanager, suppress
@@ -96,7 +94,7 @@ def create_app(db_path=None, demo=False, serial_port=None, model_path=None,*,
                 return RedirectResponse("/login",status_code=303,headers={"Cache-Control":"no-store"})
             return browser.challenge()
         if is_ingest:
-            # Firmware endpoint is never browser-authenticated, even with a session cookie.
+            # Cổng nhận từ firmware không bao giờ xác thực bằng trình duyệt, kể cả khi có cookie phiên.
             if request.headers.get("origin"):
                 return JSONResponse({"detail":"Endpoint chỉ dành cho Gateway"},status_code=403)
             if http_ingress is None:

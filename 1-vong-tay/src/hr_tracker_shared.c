@@ -1,6 +1,3 @@
-/* Keep the old donor unchanged, but do not continue a wrist track when the
- * current window has no qualified ACF period. The old fallback could follow
- * an arbitrary nearby spectral peak and publish it as a fresh heart rate. */
 #define sw_hr_tracker_update sw_hr_tracker_update_portable
 #include "hr_tracker_donor.c"
 #undef sw_hr_tracker_update

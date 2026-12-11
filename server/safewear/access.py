@@ -1,4 +1,3 @@
-"""LAN browser access kept separate from machine-to-machine ingestion auth."""
 import base64
 import binascii
 import hmac
@@ -65,7 +64,7 @@ class BrowserAccess:
 def validate_hosts(hosts):
     result = ["127.0.0.1","localhost","testserver"]
     for host in hosts or []:
-        # Exact IPv4/DNS names only; no wildcard, port, scheme or path.
+        # Chỉ đúng tên IPv4/DNS; không ký tự đại diện, cổng, giao thức hay đường dẫn.
         if (not isinstance(host,str) or len(host)>253 or
             not re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?",host)
             or ".." in host):
