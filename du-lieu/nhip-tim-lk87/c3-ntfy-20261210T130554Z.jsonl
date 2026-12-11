@@ -1,0 +1,19 @@
+{"kind": "start", "topic_server": "https://ntfy.sh", "seconds": 780, "settle_s": 10.0, "publish_every_s": 20.0, "pair_back_s": 10.0, "t": 0.002, "utc": "2026-12-10T13:05:54.882427+00:00"}
+{"kind": "serial", "text": "ADV seq=3 hr=~0 spo2=~0 ir=8948 flags=0x08 lost=0 hold=~0 hold_age=0", "t": 0.862, "utc": "2026-12-10T13:05:55.742548+00:00"}
+{"kind": "serial", "text": "PPG samples=20 window=20 q=warmup corr=0.000 acf=0.000 red_dc=0 ir_dc=0 red_ac=0.00 ir_ac=0.00 median=0 s100=65535 calc_us=0 prof=0", "t": 0.862, "utc": "2026-12-10T13:05:55.742825+00:00"}
+{"kind": "published", "message": "Sẵn sàng. Gõ \"bat dau\" khi đã đeo LK87 và giữ yên tay.", "result": "ok 200", "t": 1.174, "utc": "2026-12-10T13:05:56.054817+00:00"}
+{"kind": "serial", "text": "ADV seq=4 hr=~0 spo2=~0 ir=8933 flags=0x08 lost=0 hold=~0 hold_age=0", "t": 1.953, "utc": "2026-12-10T13:05:56.833693+00:00"}
+{"kind": "serial", "text": "PPG samples=46 window=46 q=warmup corr=0.000 acf=0.000 red_dc=0 ir_dc=0 red_ac=0.00 ir_ac=0.00 median=0 s100=65535 calc_us=0 prof=0", "t": 1.953, "utc": "2026-12-10T13:05:56.833826+00:00"}
+{"kind": "serial", "text": "OLED refresh status=2 hr=~0 spo2=~0 page_max_us=56670", "t": 2.109, "utc": "2026-12-10T13:05:56.988990+00:00"}
+{"kind": "serial", "text": "ADV seq=5 hr=~0 spo2=~0 ir=8930 flags=0x08 lost=0 hold=~0 hold_age=0", "t": 3.038, "utc": "2026-12-10T13:05:57.918452+00:00"}
+{"kind": "serial", "text": "PPG samples=73 window=73 q=warmup corr=0.000 acf=0.000 red_dc=0 ir_dc=0 red_ac=0.00 ir_ac=0.00 median=0 s100=65535 calc_us=0 prof=0", "t": 3.038, "utc": "2026-12-10T13:05:57.918554+00:00"}
+{"kind": "serial", "text": "ADV seq=6 hr=~0 spo2=~0 ir=8931 flags=0x08 lost=0 hold=~0 hold_age=0", "t": 3.976, "utc": "2026-12-10T13:05:58.856669+00:00"}
+{"kind": "serial", "text": "PPG samples=100 window=100 q=warmup corr=0.000 acf=0.000 red_dc=0 ir_dc=0 red_ac=0.00 ir_ac=0.00 median=0 s100=65535 calc_us=0 prof=0", "t": 3.976, "utc": "2026-12-10T13:05:58.856771+00:00"}
+{"kind": "serial", "text": "ADV seq=7 hr=~0 spo2=~0 ir=8929 flags=0x08 lost=0 hold=~0 hold_age=0", "t": 4.908, "utc": "2026-12-10T13:05:59.788705+00:00"}
+{"kind": "serial", "text": "PPG samples=125 window=125 q=warmup corr=0.000 acf=0.000 red_dc=0 ir_dc=0 red_ac=0.00 ir_ac=0.00 median=0 s100=65535 calc_us=0 prof=0", "t": 4.908, "utc": "2026-12-10T13:05:59.788798+00:00"}
+{"kind": "serial", "text": "ADV seq=8 hr=~0 spo2=~0 ir=8937 flags=0x08 lost=0 hold=~0 hold_age=0", "t": 5.995, "utc": "2026-12-10T13:06:00.875250+00:00"}
+{"kind": "serial", "text": "PPG samples=152 window=152 q=warmup corr=0.000 acf=0.000 red_dc=0 ir_dc=0 red_ac=0.00 ir_ac=0.00 median=0 s100=65535 calc_us=0 prof=0", "t": 5.995, "utc": "2026-12-10T13:06:00.875366+00:00"}
+{"kind": "serial", "text": "ADV seq=9 hr=~0 spo2=~0 ir=8936 flags=0x08 lost=0 hold=~0 hold_age=0", "t": 6.932, "utc": "2026-12-10T13:06:01.811918+00:00"}
+{"kind": "serial", "text": "PPG samples=178 window=178 q=warmup corr=0.000 acf=0.000 red_dc=0 ir_dc=0 red_ac=0.00 ir_ac=0.00 median=0 s100=65535 calc_us=0 prof=0", "t": 6.932, "utc": "2026-12-10T13:06:01.812035+00:00"}
+{"kind": "serial_error", "message": "ClearCommError failed (PermissionError(13, 'The device does not recognize the command.', None, 22))", "t": 8.003, "utc": "2026-12-10T13:06:02.883573+00:00"}
+{"kind": "summary", "references": 0, "spo2_fresh": {"n": 0}, "spo2_shown": {"n": 0}, "hr_fresh": {"n": 0}, "spo2_reference_without_fresh_wrist": 0, "t": 1800.029, "utc": "2026-12-10T13:35:54.909801+00:00"}

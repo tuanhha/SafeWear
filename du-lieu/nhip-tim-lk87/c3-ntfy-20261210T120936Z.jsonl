@@ -1,0 +1,70 @@
+{"kind": "start", "topic_server": "https://ntfy.sh", "seconds": 30, "publish_every_s": 10.0, "pair_back_s": 10.0, "t": 0.002, "utc": "2026-12-10T12:09:36.584005+00:00"}
+{"kind": "serial", "text": "ADV seq=712 hr=~0 spo2=~0 ir=162129 flags=0x02 lost=0 hold=87 hold_age=1116", "t": 0.179, "utc": "2026-12-10T12:09:36.761188+00:00"}
+{"kind": "serial", "text": "PPG samples=18688 window=200 q=aperiodic corr=0.969 acf=0.000 red_dc=175335 ir_dc=162233 red_ac=45.21 ir_ac=48.18 median=0 s100=65535 calc_us=26465", "t": 0.179, "utc": "2026-12-10T12:09:36.761250+00:00"}
+{"kind": "serial", "text": "OLED refresh status=1 hr=68 spo2=87 page_max_us=56800", "t": 0.677, "utc": "2026-12-10T12:09:37.258898+00:00"}
+{"kind": "serial", "text": "ADV seq=713 hr=~0 spo2=~0 ir=162105 flags=0x02 lost=0 hold=87 hold_age=2116", "t": 1.144, "utc": "2026-12-10T12:09:37.726019+00:00"}
+{"kind": "published", "message": "Bắt đầu đo 30 s. Gõ \"98 76\" (SpO2 HR), \"yen\" hoặc \"dong\".", "result": "ok 200", "t": 1.144, "utc": "2026-12-10T12:09:37.726151+00:00"}
+{"kind": "serial", "text": "PPG samples=18716 window=200 q=aperiodic corr=0.960 acf=0.000 red_dc=175244 ir_dc=162141 red_ac=37.58 ir_ac=38.13 median=0 s100=65535 calc_us=26437", "t": 1.298, "utc": "2026-12-10T12:09:37.880102+00:00"}
+{"kind": "serial", "text": "ADV seq=714 hr=~0 spo2=~0 ir=161938 flags=0x02 lost=0 hold=87 hold_age=3117", "t": 2.23, "utc": "2026-12-10T12:09:38.811398+00:00"}
+{"kind": "serial", "text": "PPG samples=18742 window=200 q=red_ir_mismatch corr=0.878 acf=0.502 red_dc=175208 ir_dc=162103 red_ac=19.72 ir_ac=22.41 median=0 s100=65535 calc_us=55866", "t": 2.23, "utc": "2026-12-10T12:09:38.811566+00:00"}
+{"kind": "serial", "text": "ADV seq=715 hr=~0 spo2=~0 ir=162211 flags=0x02 lost=0 hold=87 hold_age=4118", "t": 3.161, "utc": "2026-12-10T12:09:39.743093+00:00"}
+{"kind": "serial", "text": "PPG samples=18768 window=200 q=aperiodic corr=0.865 acf=0.000 red_dc=175204 ir_dc=162098 red_ac=18.05 ir_ac=21.84 median=0 s100=65535 calc_us=26544", "t": 3.161, "utc": "2026-12-10T12:09:39.743232+00:00"}
+{"kind": "published", "message": "HR -- | SpO2 87 (giữ 3s) | q=red_ir_mismatch", "result": "ok 200", "t": 3.943, "utc": "2026-12-10T12:09:40.524779+00:00"}
+{"kind": "serial", "text": "ADV seq=716 hr=~0 spo2=~0 ir=162470 flags=0x02 lost=0 hold=87 hold_age=5118", "t": 4.257, "utc": "2026-12-10T12:09:40.838695+00:00"}
+{"kind": "serial", "text": "PPG samples=18794 window=200 q=aperiodic corr=0.871 acf=0.000 red_dc=175238 ir_dc=162124 red_ac=17.52 ir_ac=22.10 median=0 s100=65535 calc_us=26571", "t": 4.257, "utc": "2026-12-10T12:09:40.838867+00:00"}
+{"kind": "serial", "text": "ADV seq=717 hr=~0 spo2=~0 ir=162525 flags=0x02 lost=0 hold=87 hold_age=6119", "t": 5.185, "utc": "2026-12-10T12:09:41.766897+00:00"}
+{"kind": "serial", "text": "PPG samples=18820 window=200 q=aperiodic corr=0.857 acf=0.000 red_dc=175295 ir_dc=162173 red_ac=16.86 ir_ac=22.44 median=0 s100=65535 calc_us=26553", "t": 5.185, "utc": "2026-12-10T12:09:41.767084+00:00"}
+{"kind": "serial", "text": "ADV seq=718 hr=~0 spo2=~0 ir=161535 flags=0x02 lost=0 hold=87 hold_age=7120", "t": 6.273, "utc": "2026-12-10T12:09:42.855185+00:00"}
+{"kind": "serial", "text": "PPG samples=18847 window=200 q=aperiodic corr=0.881 acf=0.000 red_dc=175274 ir_dc=162140 red_ac=23.64 ir_ac=25.60 median=0 s100=65535 calc_us=26504", "t": 6.273, "utc": "2026-12-10T12:09:42.855266+00:00"}
+{"kind": "serial", "text": "ADV seq=719 hr=~0 spo2=~0 ir=161646 flags=0x02 lost=0 hold=87 hold_age=8121", "t": 7.201, "utc": "2026-12-10T12:09:43.783343+00:00"}
+{"kind": "serial", "text": "PPG samples=18873 window=200 q=aperiodic corr=0.846 acf=0.000 red_dc=175214 ir_dc=162071 red_ac=20.69 ir_ac=22.33 median=0 s100=65535 calc_us=26543", "t": 7.202, "utc": "2026-12-10T12:09:43.783453+00:00"}
+{"kind": "serial", "text": "ADV seq=720 hr=~0 spo2=~0 ir=161550 flags=0x02 lost=0 hold=87 hold_age=9121", "t": 8.289, "utc": "2026-12-10T12:09:44.870653+00:00"}
+{"kind": "serial", "text": "PPG samples=18899 window=200 q=aperiodic corr=0.856 acf=0.000 red_dc=175151 ir_dc=162004 red_ac=20.96 ir_ac=24.48 median=0 s100=65535 calc_us=26470", "t": 8.289, "utc": "2026-12-10T12:09:44.870777+00:00"}
+{"kind": "serial", "text": "ADV seq=721 hr=~0 spo2=~0 ir=161504 flags=0x02 lost=0 hold=87 hold_age=10126", "t": 9.223, "utc": "2026-12-10T12:09:45.804641+00:00"}
+{"kind": "serial", "text": "PPG samples=18925 window=200 q=aperiodic corr=0.844 acf=0.000 red_dc=175087 ir_dc=161933 red_ac=19.95 ir_ac=23.87 median=0 s100=65535 calc_us=26462", "t": 9.223, "utc": "2026-12-10T12:09:45.804752+00:00"}
+{"kind": "serial", "text": "ADV seq=722 hr=~0 spo2=~0 ir=161472 flags=0x02 lost=0 hold=87 hold_age=11161", "t": 10.311, "utc": "2026-12-10T12:09:46.892533+00:00"}
+{"kind": "serial", "text": "PPG samples=18951 window=200 q=red_ir_mismatch corr=0.841 acf=0.513 red_dc=175033 ir_dc=161870 red_ac=19.50 ir_ac=23.31 median=0 s100=65535 calc_us=57314", "t": 10.311, "utc": "2026-12-10T12:09:46.892655+00:00"}
+{"kind": "serial", "text": "ADV seq=723 hr=~0 spo2=~0 ir=161397 flags=0x02 lost=0 hold=87 hold_age=12161", "t": 11.244, "utc": "2026-12-10T12:09:47.826136+00:00"}
+{"kind": "serial", "text": "PPG samples=18978 window=200 q=aperiodic corr=0.852 acf=0.000 red_dc=174943 ir_dc=161772 red_ac=19.98 ir_ac=24.37 median=0 s100=65535 calc_us=26481", "t": 11.244, "utc": "2026-12-10T12:09:47.826263+00:00"}
+{"kind": "serial", "text": "ADV seq=724 hr=76 spo2=~0 ir=161382 flags=0x03 lost=0 hold=87 hold_age=13234", "t": 12.33, "utc": "2026-12-10T12:09:48.912016+00:00"}
+{"kind": "serial", "text": "PPG samples=19004 window=200 q=red_ir_mismatch corr=0.839 acf=0.637 red_dc=174814 ir_dc=161634 red_ac=18.87 ir_ac=23.46 median=0 s100=65535 calc_us=57042", "t": 12.33, "utc": "2026-12-10T12:09:48.912156+00:00"}
+{"kind": "serial", "text": "OLED refresh status=0 hr=76 spo2=87 page_max_us=56800", "t": 12.8, "utc": "2026-12-10T12:09:49.381795+00:00"}
+{"kind": "serial", "text": "ADV seq=725 hr=76 spo2=~0 ir=161571 flags=0x03 lost=0 hold=87 hold_age=14235", "t": 13.267, "utc": "2026-12-10T12:09:49.848753+00:00"}
+{"kind": "serial", "text": "PPG samples=19032 window=200 q=warmup corr=0.902 acf=0.859 red_dc=174693 ir_dc=161509 red_ac=12.83 ir_ac=22.23 median=1 s100=65535 calc_us=57117", "t": 13.267, "utc": "2026-12-10T12:09:49.848875+00:00"}
+{"kind": "ref", "text": "yen", "ntfy_time": 1796904590, "parsed": {"marker": "still"}, "t": 13.578, "utc": "2026-12-10T12:09:50.159938+00:00"}
+{"kind": "published", "message": "HR 76 | SpO2 87 (giữ 13s) | q=red_ir_mismatch", "result": "ok 200", "t": 14.046, "utc": "2026-12-10T12:09:50.627499+00:00"}
+{"kind": "serial", "text": "ADV seq=726 hr=75 spo2=~0 ir=161584 flags=0x03 lost=0 hold=87 hold_age=15235", "t": 14.359, "utc": "2026-12-10T12:09:50.940657+00:00"}
+{"kind": "serial", "text": "PPG samples=19059 window=200 q=warmup corr=0.907 acf=0.943 red_dc=174684 ir_dc=161503 red_ac=11.13 ir_ac=21.82 median=2 s100=65535 calc_us=57205", "t": 14.359, "utc": "2026-12-10T12:09:50.940751+00:00"}
+{"kind": "serial", "text": "ADV seq=727 hr=75 spo2=~0 ir=161579 flags=0x03 lost=0 hold=87 hold_age=16235", "t": 15.296, "utc": "2026-12-10T12:09:51.877439+00:00"}
+{"kind": "serial", "text": "PPG samples=19085 window=200 q=warmup corr=0.911 acf=0.960 red_dc=174682 ir_dc=161506 red_ac=10.36 ir_ac=20.12 median=3 s100=65535 calc_us=57090", "t": 15.296, "utc": "2026-12-10T12:09:51.877584+00:00"}
+{"kind": "serial", "text": "ADV seq=728 hr=74 spo2=98 ir=161560 flags=0x03 lost=0 hold=98 hold_age=85", "t": 16.385, "utc": "2026-12-10T12:09:52.966774+00:00"}
+{"kind": "serial", "text": "PPG samples=19111 window=200 q=accepted corr=0.915 acf=0.871 red_dc=174680 ir_dc=161509 red_ac=11.23 ir_ac=20.79 median=4 s100=9892 calc_us=57191", "t": 16.385, "utc": "2026-12-10T12:09:52.966932+00:00"}
+{"kind": "serial", "text": "ADV seq=729 hr=74 spo2=98 ir=161727 flags=0x03 lost=0 hold=98 hold_age=83", "t": 17.322, "utc": "2026-12-10T12:09:53.904156+00:00"}
+{"kind": "serial", "text": "PPG samples=19137 window=200 q=accepted corr=0.902 acf=0.908 red_dc=174681 ir_dc=161518 red_ac=12.13 ir_ac=20.34 median=5 s100=9877 calc_us=57466", "t": 17.322, "utc": "2026-12-10T12:09:53.904275+00:00"}
+{"kind": "serial", "text": "ADV seq=730 hr=72 spo2=98 ir=161703 flags=0x03 lost=0 hold=98 hold_age=63", "t": 18.414, "utc": "2026-12-10T12:09:54.995592+00:00"}
+{"kind": "serial", "text": "PPG samples=19163 window=200 q=accepted corr=0.909 acf=0.885 red_dc=174701 ir_dc=161551 red_ac=12.23 ir_ac=21.00 median=5 s100=9877 calc_us=57476", "t": 18.414, "utc": "2026-12-10T12:09:54.995714+00:00"}
+{"kind": "serial", "text": "ADV seq=731 hr=~0 spo2=~0 ir=161395 flags=0x02 lost=0 hold=98 hold_age=1091", "t": 19.349, "utc": "2026-12-10T12:09:55.931035+00:00"}
+{"kind": "serial", "text": "PPG samples=19188 window=200 q=aperiodic corr=0.937 acf=0.000 red_dc=174729 ir_dc=161593 red_ac=30.61 ir_ac=32.59 median=0 s100=65535 calc_us=26423", "t": 19.349, "utc": "2026-12-10T12:09:55.931189+00:00"}
+{"kind": "serial", "text": "OLED refresh status=1 hr=72 spo2=98 page_max_us=56800", "t": 19.817, "utc": "2026-12-10T12:09:56.398769+00:00"}
+{"kind": "serial", "text": "ADV seq=732 hr=~0 spo2=~0 ir=151802 flags=0x02 lost=0 hold=98 hold_age=2093", "t": 20.441, "utc": "2026-12-10T12:09:57.022519+00:00"}
+{"kind": "serial", "text": "PPG samples=19217 window=200 q=aperiodic corr=0.995 acf=0.000 red_dc=173955 ir_dc=160806 red_ac=104.74 ir_ac=108.57 median=0 s100=65535 calc_us=26544", "t": 20.441, "utc": "2026-12-10T12:09:57.022609+00:00"}
+{"kind": "serial", "text": "ADV seq=733 hr=61 spo2=~0 ir=150169 flags=0x03 lost=0 hold=98 hold_age=3096", "t": 21.373, "utc": "2026-12-10T12:09:57.954872+00:00"}
+{"kind": "serial", "text": "PPG samples=19241 window=200 q=motion corr=0.996 acf=0.540 red_dc=172648 ir_dc=159440 red_ac=122.04 ir_ac=126.08 median=3 s100=65535 calc_us=58279", "t": 21.373, "utc": "2026-12-10T12:09:57.954963+00:00"}
+{"kind": "serial", "text": "ADV seq=734 hr=~0 spo2=~0 ir=149237 flags=0x02 lost=0 hold=98 hold_age=4096", "t": 22.307, "utc": "2026-12-10T12:09:58.888635+00:00"}
+{"kind": "serial", "text": "PPG samples=19269 window=200 q=aperiodic corr=0.994 acf=0.000 red_dc=171173 ir_dc=157882 red_ac=122.03 ir_ac=126.74 median=0 s100=65535 calc_us=26535", "t": 22.307, "utc": "2026-12-10T12:09:58.888776+00:00"}
+{"kind": "serial", "text": "ADV seq=735 hr=~0 spo2=~0 ir=148866 flags=0x02 lost=0 hold=98 hold_age=5097", "t": 23.396, "utc": "2026-12-10T12:09:59.978102+00:00"}
+{"kind": "serial", "text": "PPG samples=19295 window=200 q=aperiodic corr=0.994 acf=0.000 red_dc=169566 ir_dc=156185 red_ac=121.73 ir_ac=126.18 median=0 s100=65535 calc_us=26549", "t": 23.396, "utc": "2026-12-10T12:09:59.978221+00:00"}
+{"kind": "published", "message": "HR -- | SpO2 98 (giữ 4s) | q=aperiodic", "result": "ok 200", "t": 24.174, "utc": "2026-12-10T12:10:00.756074+00:00"}
+{"kind": "serial", "text": "ADV seq=736 hr=~0 spo2=~0 ir=148809 flags=0x02 lost=0 hold=98 hold_age=6097", "t": 24.329, "utc": "2026-12-10T12:10:00.910511+00:00"}
+{"kind": "serial", "text": "PPG samples=19321 window=200 q=aperiodic corr=0.995 acf=0.000 red_dc=167983 ir_dc=154516 red_ac=122.06 ir_ac=126.70 median=0 s100=65535 calc_us=26445", "t": 24.329, "utc": "2026-12-10T12:10:00.910634+00:00"}
+{"kind": "serial", "text": "ADV seq=737 hr=~0 spo2=~0 ir=153918 flags=0x02 lost=0 hold=98 hold_age=7102", "t": 25.417, "utc": "2026-12-10T12:10:01.998724+00:00"}
+{"kind": "serial", "text": "PPG samples=19347 window=200 q=aperiodic corr=0.996 acf=0.000 red_dc=166475 ir_dc=152948 red_ac=201.60 ir_ac=225.77 median=0 s100=65535 calc_us=26480", "t": 25.417, "utc": "2026-12-10T12:10:01.998797+00:00"}
+{"kind": "serial", "text": "ADV seq=738 hr=~0 spo2=~0 ir=159607 flags=0x02 lost=0 hold=98 hold_age=8112", "t": 26.349, "utc": "2026-12-10T12:10:02.931340+00:00"}
+{"kind": "serial", "text": "PPG samples=19373 window=200 q=aperiodic corr=0.995 acf=0.000 red_dc=166114 ir_dc=152717 red_ac=258.82 ir_ac=307.94 median=0 s100=65535 calc_us=26449", "t": 26.35, "utc": "2026-12-10T12:10:02.931504+00:00"}
+{"kind": "serial", "text": "ADV seq=739 hr=~0 spo2=~0 ir=161421 flags=0x02 lost=0 hold=98 hold_age=9117", "t": 27.44, "utc": "2026-12-10T12:10:04.022067+00:00"}
+{"kind": "serial", "text": "PPG samples=19399 window=200 q=aperiodic corr=0.995 acf=0.000 red_dc=165835 ir_dc=152501 red_ac=277.71 ir_ac=331.44 median=0 s100=65535 calc_us=26449", "t": 27.44, "utc": "2026-12-10T12:10:04.022233+00:00"}
+{"kind": "serial", "text": "ADV seq=740 hr=~0 spo2=~0 ir=161804 flags=0x02 lost=0 hold=98 hold_age=10126", "t": 28.377, "utc": "2026-12-10T12:10:04.958604+00:00"}
+{"kind": "serial", "text": "PPG samples=19426 window=200 q=aperiodic corr=0.994 acf=0.000 red_dc=166985 ir_dc=153837 red_ac=273.63 ir_ac=327.83 median=0 s100=65535 calc_us=26513", "t": 28.377, "utc": "2026-12-10T12:10:04.958748+00:00"}
+{"kind": "serial", "text": "ADV seq=741 hr=~0 spo2=~0 ir=162487 flags=0x02 lost=0 hold=98 hold_age=11131", "t": 29.463, "utc": "2026-12-10T12:10:06.045153+00:00"}
+{"kind": "serial", "text": "PPG samples=19452 window=200 q=aperiodic corr=0.994 acf=0.000 red_dc=168326 ir_dc=155340 red_ac=277.22 ir_ac=332.68 median=0 s100=65535 calc_us=26521", "t": 29.463, "utc": "2026-12-10T12:10:06.045283+00:00"}
+{"kind": "summary", "references": 0, "spo2_fresh": {"n": 0}, "spo2_shown": {"n": 0}, "hr_fresh": {"n": 0}, "spo2_reference_without_fresh_wrist": 0, "t": 30.083, "utc": "2026-12-10T12:10:06.665321+00:00"}

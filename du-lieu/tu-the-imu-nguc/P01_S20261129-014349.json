@@ -1,0 +1,29 @@
+{
+ "person": "P01",
+ "session": "S20261129-014349",
+ "plan": [
+  "lie",
+  "fall",
+  "run",
+  "sit",
+  "walk",
+  "stand",
+  "walk",
+  "sit",
+  "lie",
+  "fall",
+  "stand",
+  "run"
+ ],
+ "block_ms": 20000,
+ "rows": 11134,
+ "end_reason": "dừng tay",
+ "blocks_done": 11,
+ "firmware_lines": [
+  {
+   "t": "01:31:14",
+   "line": "RAW on 4096",
+   "activity": null
+  }
+ ]
+}

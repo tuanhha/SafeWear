@@ -67,6 +67,8 @@ Thư mục đánh số theo đường đi của dữ liệu: 1 → 2 → 3 → 4
 | **Tài liệu** | |
 | Đặc tả khung dữ liệu (byte nào là gì) | `tai-lieu/protocol-v1.md` |
 | Giấy phép mã bên thứ ba | `tai-lieu/giay-phep/` |
+| **du-lieu** (dữ liệu đã thu) | |
+| IMU tư thế có nhãn, nhịp tim so với LK87, tầm xa LoRa, báo cáo mô hình | `du-lieu/README.md` |
 
 Mẹo tìm: trong VS Code bấm **Ctrl+Shift+F** để tìm trong toàn bộ thư mục (ví dụ `FALL_SUSPECT`, `VITAL_ALERT`); **Ctrl+P** gõ tên file để mở nhanh; trong một file bấm **Ctrl+Shift+O** để nhảy tới hàm.
 

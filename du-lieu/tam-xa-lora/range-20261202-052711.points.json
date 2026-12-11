@@ -1,0 +1,32 @@
+[
+ {
+  "distance_m": 10,
+  "note": "user-reported 10 m, no obstruction, stationary",
+  "gps_accuracy_m": null,
+  "t0": 1792547524.7554123,
+  "at": "2026-12-02T05:34:13",
+  "link_lost": false,
+  "valid": true,
+  "received": 11,
+  "expected": 12,
+  "pdr": 91.7,
+  "rssi": -78.2,
+  "rssi_min": -85,
+  "snr": 4.84
+ },
+ {
+  "distance_m": 100,
+  "note": "user-reported 100 m, building, stationary (visit 2)",
+  "gps_accuracy_m": null,
+  "t0": 1792547967.2882302,
+  "at": "2026-12-02T05:41:36",
+  "link_lost": false,
+  "valid": true,
+  "received": 0,
+  "expected": 12,
+  "pdr": 0.0,
+  "rssi": null,
+  "rssi_min": null,
+  "snr": null
+ }
+]

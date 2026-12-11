@@ -1,0 +1,47 @@
+[
+ {
+  "distance_m": null,
+  "note": "recheck after power-up, position not stated (5 m reported earlier)",
+  "gps_accuracy_m": null,
+  "t0": 1792548288.4254642,
+  "at": "2026-12-02T06:04:12",
+  "link_lost": false,
+  "valid": true,
+  "received": 11,
+  "expected": 12,
+  "pdr": 91.7,
+  "rssi": -73.5,
+  "rssi_min": -84,
+  "snr": 5.57
+ },
+ {
+  "distance_m": 1,
+  "note": "1 m after antenna rework, user-reported, chest on PC USB",
+  "gps_accuracy_m": null,
+  "t0": 1792548770.5243843,
+  "at": "2026-12-02T06:17:51",
+  "link_lost": false,
+  "valid": true,
+  "received": 12,
+  "expected": 12,
+  "pdr": 100.0,
+  "rssi": -31.7,
+  "rssi_min": -33,
+  "snr": 4.9
+ },
+ {
+  "distance_m": 50,
+  "note": "user-reported 50 m, obstacles not stated",
+  "gps_accuracy_m": null,
+  "t0": 1792549302.490446,
+  "at": "2026-12-02T06:26:44",
+  "link_lost": false,
+  "valid": true,
+  "received": 12,
+  "expected": 12,
+  "pdr": 100.0,
+  "rssi": -71.9,
+  "rssi_min": -73,
+  "snr": 5.69
+ }
+]

@@ -1,0 +1,432 @@
+{
+ "person": "P03",
+ "session": "S20261211-055444",
+ "plan": [
+  "calib",
+  "stand",
+  "stumble",
+  "sit_stand",
+  "walk",
+  "sit_hard",
+  "sit",
+  "bend",
+  "fall",
+  "jump",
+  "lie_fast",
+  "lie",
+  "run",
+  "jump",
+  "stumble",
+  "bend",
+  "lie_fast",
+  "walk",
+  "fall",
+  "lie",
+  "sit_stand",
+  "sit",
+  "sit_hard",
+  "run",
+  "stand"
+ ],
+ "block_ms": 20000,
+ "confirm_mode": "button: block starts at the board SOS tap (or web fallback)",
+ "rows": 37430,
+ "end_reason": "hoàn thành",
+ "blocks_done": 25,
+ "presses": [
+  {
+   "block": 0,
+   "source": "board",
+   "device_ms": 111528
+  },
+  {
+   "block": 1,
+   "source": "board",
+   "device_ms": 131348
+  },
+  {
+   "block": 2,
+   "source": "board",
+   "device_ms": 159488
+  },
+  {
+   "block": 3,
+   "source": "board",
+   "device_ms": 185268
+  },
+  {
+   "block": 4,
+   "source": "board",
+   "device_ms": 208768
+  },
+  {
+   "block": 5,
+   "source": "board",
+   "device_ms": 244228
+  },
+  {
+   "block": 6,
+   "source": "board",
+   "device_ms": 267668
+  },
+  {
+   "block": 7,
+   "source": "board",
+   "device_ms": 293848
+  },
+  {
+   "block": 8,
+   "source": "board",
+   "device_ms": 327948
+  },
+  {
+   "block": 9,
+   "source": "board",
+   "device_ms": 359548
+  },
+  {
+   "block": 10,
+   "source": "board",
+   "device_ms": 405068
+  },
+  {
+   "block": 11,
+   "source": "board",
+   "device_ms": 429488
+  },
+  {
+   "block": 12,
+   "source": "board",
+   "device_ms": 457788
+  },
+  {
+   "block": 13,
+   "source": "board",
+   "device_ms": 491808
+  },
+  {
+   "block": 14,
+   "source": "board",
+   "device_ms": 524768
+  },
+  {
+   "block": 15,
+   "source": "board",
+   "device_ms": 548408
+  },
+  {
+   "block": 16,
+   "source": "board",
+   "device_ms": 572828
+  },
+  {
+   "block": 17,
+   "source": "board",
+   "device_ms": 604488
+  },
+  {
+   "block": 18,
+   "source": "board",
+   "device_ms": 638948
+  },
+  {
+   "block": 19,
+   "source": "board",
+   "device_ms": 662668
+  },
+  {
+   "block": 20,
+   "source": "board",
+   "device_ms": 710108
+  },
+  {
+   "block": 21,
+   "source": "board",
+   "device_ms": 735868
+  },
+  {
+   "block": 22,
+   "source": "board",
+   "device_ms": 760648
+  },
+  {
+   "block": 23,
+   "source": "board",
+   "device_ms": 807568
+  },
+  {
+   "block": 24,
+   "source": "board",
+   "device_ms": 832088
+  }
+ ],
+ "calibration": {
+  "up": [
+   -0.09277777777777778,
+   -0.045884331597222223,
+   0.9647808159722222
+  ],
+  "gyro_bias": [
+   0.2207317073170732,
+   1.7223577235772358,
+   1.3616531165311654
+  ],
+  "accel_norm_g": 0.9703170156209431,
+  "accel_sd_g": 0.024357170740342927,
+  "gyro_sd_dps": 4.4502580169554635,
+  "samples": 225
+ },
+ "gyro_range_dps": 1000,
+ "firmware_lines": [
+  {
+   "t": "05:54:52",
+   "line": "SOS pin PRESSED (previous state lasted 111532 ms)",
+   "activity": null
+  },
+  {
+   "t": "05:54:53",
+   "line": "SOS pin released (previous state lasted 189 ms)",
+   "activity": "calib"
+  },
+  {
+   "t": "05:55:12",
+   "line": "SOS pin PRESSED (previous state lasted 19637 ms)",
+   "activity": null
+  },
+  {
+   "t": "05:55:12",
+   "line": "SOS pin released (previous state lasted 184 ms)",
+   "activity": "stand"
+  },
+  {
+   "t": "05:55:41",
+   "line": "SOS pin PRESSED (previous state lasted 27948 ms)",
+   "activity": null
+  },
+  {
+   "t": "05:55:41",
+   "line": "SOS pin released (previous state lasted 169 ms)",
+   "activity": "stumble"
+  },
+  {
+   "t": "05:56:06",
+   "line": "SOS pin PRESSED (previous state lasted 25621 ms)",
+   "activity": null
+  },
+  {
+   "t": "05:56:06",
+   "line": "SOS pin released (previous state lasted 165 ms)",
+   "activity": "sit_stand"
+  },
+  {
+   "t": "05:56:30",
+   "line": "SOS pin PRESSED (previous state lasted 23330 ms)",
+   "activity": null
+  },
+  {
+   "t": "05:56:30",
+   "line": "SOS pin released (previous state lasted 209 ms)",
+   "activity": "walk"
+  },
+  {
+   "t": "05:57:05",
+   "line": "SOS pin PRESSED (previous state lasted 35246 ms)",
+   "activity": null
+  },
+  {
+   "t": "05:57:05",
+   "line": "SOS pin released (previous state lasted 176 ms)",
+   "activity": "sit_hard"
+  },
+  {
+   "t": "05:57:29",
+   "line": "SOS pin PRESSED (previous state lasted 23279 ms)",
+   "activity": null
+  },
+  {
+   "t": "05:57:29",
+   "line": "SOS pin released (previous state lasted 155 ms)",
+   "activity": "sit"
+  },
+  {
+   "t": "05:57:55",
+   "line": "SOS pin PRESSED (previous state lasted 26024 ms)",
+   "activity": null
+  },
+  {
+   "t": "05:57:55",
+   "line": "SOS pin released (previous state lasted 111 ms)",
+   "activity": "bend"
+  },
+  {
+   "t": "05:58:29",
+   "line": "SOS pin PRESSED (previous state lasted 33985 ms)",
+   "activity": null
+  },
+  {
+   "t": "05:58:29",
+   "line": "SOS pin released (previous state lasted 144 ms)",
+   "activity": "fall"
+  },
+  {
+   "t": "05:59:01",
+   "line": "SOS pin PRESSED (previous state lasted 31454 ms)",
+   "activity": null
+  },
+  {
+   "t": "05:59:01",
+   "line": "SOS pin released (previous state lasted 177 ms)",
+   "activity": "jump"
+  },
+  {
+   "t": "05:59:46",
+   "line": "SOS pin PRESSED (previous state lasted 45352 ms)",
+   "activity": null
+  },
+  {
+   "t": "05:59:46",
+   "line": "SOS pin released (previous state lasted 176 ms)",
+   "activity": "lie_fast"
+  },
+  {
+   "t": "06:00:10",
+   "line": "SOS pin PRESSED (previous state lasted 24234 ms)",
+   "activity": null
+  },
+  {
+   "t": "06:00:11",
+   "line": "SOS pin released (previous state lasted 159 ms)",
+   "activity": "lie"
+  },
+  {
+   "t": "06:00:39",
+   "line": "SOS pin PRESSED (previous state lasted 28140 ms)",
+   "activity": null
+  },
+  {
+   "t": "06:00:39",
+   "line": "SOS pin released (previous state lasted 167 ms)",
+   "activity": "run"
+  },
+  {
+   "t": "06:01:13",
+   "line": "SOS pin PRESSED (previous state lasted 33853 ms)",
+   "activity": null
+  },
+  {
+   "t": "06:01:13",
+   "line": "SOS pin released (previous state lasted 210 ms)",
+   "activity": "jump"
+  },
+  {
+   "t": "06:01:46",
+   "line": "SOS pin PRESSED (previous state lasted 32757 ms)",
+   "activity": null
+  },
+  {
+   "t": "06:01:46",
+   "line": "SOS pin released (previous state lasted 157 ms)",
+   "activity": "stumble"
+  },
+  {
+   "t": "06:02:09",
+   "line": "SOS pin PRESSED (previous state lasted 23487 ms)",
+   "activity": null
+  },
+  {
+   "t": "06:02:09",
+   "line": "SOS pin released (previous state lasted 156 ms)",
+   "activity": "bend"
+  },
+  {
+   "t": "06:02:34",
+   "line": "SOS pin PRESSED (previous state lasted 24252 ms)",
+   "activity": null
+  },
+  {
+   "t": "06:02:34",
+   "line": "SOS pin released (previous state lasted 141 ms)",
+   "activity": "lie_fast"
+  },
+  {
+   "t": "06:03:05",
+   "line": "SOS pin PRESSED (previous state lasted 31519 ms)",
+   "activity": null
+  },
+  {
+   "t": "06:03:06",
+   "line": "SOS pin released (previous state lasted 201 ms)",
+   "activity": "walk"
+  },
+  {
+   "t": "06:03:40",
+   "line": "SOS pin PRESSED (previous state lasted 34267 ms)",
+   "activity": null
+  },
+  {
+   "t": "06:03:40",
+   "line": "SOS pin released (previous state lasted 162 ms)",
+   "activity": "fall"
+  },
+  {
+   "t": "06:04:04",
+   "line": "SOS pin PRESSED (previous state lasted 23559 ms)",
+   "activity": null
+  },
+  {
+   "t": "06:04:04",
+   "line": "SOS pin released (previous state lasted 158 ms)",
+   "activity": "lie"
+  },
+  {
+   "t": "06:04:51",
+   "line": "SOS pin PRESSED (previous state lasted 47277 ms)",
+   "activity": null
+  },
+  {
+   "t": "06:04:51",
+   "line": "SOS pin released (previous state lasted 184 ms)",
+   "activity": "sit_stand"
+  },
+  {
+   "t": "06:05:17",
+   "line": "SOS pin PRESSED (previous state lasted 25580 ms)",
+   "activity": null
+  },
+  {
+   "t": "06:05:17",
+   "line": "SOS pin released (previous state lasted 170 ms)",
+   "activity": "sit"
+  },
+  {
+   "t": "06:05:42",
+   "line": "SOS pin PRESSED (previous state lasted 24611 ms)",
+   "activity": null
+  },
+  {
+   "t": "06:05:42",
+   "line": "SOS pin released (previous state lasted 132 ms)",
+   "activity": "sit_hard"
+  },
+  {
+   "t": "06:06:29",
+   "line": "SOS pin PRESSED (previous state lasted 46787 ms)",
+   "activity": null
+  },
+  {
+   "t": "06:06:29",
+   "line": "SOS pin released (previous state lasted 169 ms)",
+   "activity": "run"
+  },
+  {
+   "t": "06:06:53",
+   "line": "SOS pin PRESSED (previous state lasted 24352 ms)",
+   "activity": null
+  },
+  {
+   "t": "06:06:53",
+   "line": "SOS pin released (previous state lasted 186 ms)",
+   "activity": "stand"
+  }
+ ]
+}

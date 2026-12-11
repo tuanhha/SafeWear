@@ -1,0 +1,35 @@
+{
+ "person": "P01",
+ "session": "S20261129-022524",
+ "plan": [
+  "run",
+  "jump",
+  "stand",
+  "sit_stand",
+  "sit",
+  "bend",
+  "lie",
+  "fall",
+  "walk",
+  "walk",
+  "sit",
+  "stand",
+  "bend",
+  "fall",
+  "jump",
+  "run",
+  "sit_stand",
+  "lie"
+ ],
+ "block_ms": 20000,
+ "rows": 17895,
+ "end_reason": "hoàn thành",
+ "blocks_done": 18,
+ "firmware_lines": [
+  {
+   "t": "02:30:11",
+   "line": "RAW on 4096",
+   "activity": "jump"
+  }
+ ]
+}

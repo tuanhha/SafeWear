@@ -1,0 +1,16 @@
+{
+ "summary": {
+  "references": 0,
+  "spo2_fresh": {
+   "n": 0
+  },
+  "spo2_shown": {
+   "n": 0
+  },
+  "hr_fresh": {
+   "n": 0
+  },
+  "spo2_reference_without_fresh_wrist": 0
+ },
+ "pairs": []
+}

@@ -1,0 +1,503 @@
+{
+  "sessions": [
+    "P01/S20261129-014349",
+    "P01/S20261129-015118",
+    "P01/S20261129-015439",
+    "P01/S20261129-022524",
+    "P01/S20261129-024954"
+  ],
+  "blocks": 69,
+  "windows": 646,
+  "windows_per_label": {
+    "lie": 54,
+    "fall": 307,
+    "run": 41,
+    "sit": 48,
+    "walk": 41,
+    "stand": 47,
+    "bend": 36,
+    "sit_stand": 36,
+    "jump": 36
+  },
+  "skipped_windows": {
+    "sample_gap": 54
+  },
+  "fall_impacts": [
+    {
+      "session": "S20261129-014349",
+      "block": 1,
+      "activity": "fall",
+      "impacts_ms_in_block": [
+        6989,
+        13089,
+        14969,
+        18109
+      ]
+    },
+    {
+      "session": "S20261129-014349",
+      "block": 9,
+      "activity": "fall",
+      "impacts_ms_in_block": [
+        8158,
+        9978,
+        12298,
+        16578
+      ]
+    },
+    {
+      "session": "S20261129-015118",
+      "block": 1,
+      "activity": "fall",
+      "impacts_ms_in_block": [
+        8823
+      ]
+    },
+    {
+      "session": "S20261129-015439",
+      "block": 6,
+      "activity": "fall",
+      "impacts_ms_in_block": [
+        2712,
+        4632,
+        6172,
+        7952,
+        9792,
+        11812,
+        14232,
+        18772
+      ]
+    },
+    {
+      "session": "S20261129-015439",
+      "block": 13,
+      "activity": "fall",
+      "impacts_ms_in_block": [
+        4781,
+        7641,
+        9621,
+        11721,
+        13661,
+        15761,
+        17381,
+        19281
+      ]
+    },
+    {
+      "session": "S20261129-022524",
+      "block": 7,
+      "activity": "fall",
+      "impacts_ms_in_block": [
+        3517,
+        6337,
+        9797,
+        13937,
+        17857
+      ]
+    },
+    {
+      "session": "S20261129-022524",
+      "block": 13,
+      "activity": "fall",
+      "impacts_ms_in_block": [
+        4269,
+        5969,
+        7489,
+        9429,
+        11229,
+        12929,
+        14649,
+        16589,
+        18589
+      ]
+    },
+    {
+      "session": "S20261129-024954",
+      "block": 5,
+      "activity": "fall",
+      "impacts_ms_in_block": [
+        2233,
+        5473,
+        8533,
+        10673,
+        12193,
+        15673,
+        18953
+      ]
+    },
+    {
+      "session": "S20261129-024954",
+      "block": 10,
+      "activity": "fall",
+      "impacts_ms_in_block": [
+        3269,
+        6309,
+        10049,
+        13269,
+        16449,
+        19989
+      ]
+    }
+  ],
+  "firmware_rule": {
+    "fall_blocks": 9,
+    "detected": 0,
+    "nonfall_blocks": 60,
+    "false_alarm": 5,
+    "false_alarm_activities": {
+      "sit_stand": 1,
+      "jump": 3,
+      "stand": 1
+    },
+    "missed": [
+      "S20261129-014349#1 fall",
+      "S20261129-014349#9 fall",
+      "S20261129-015118#1 fall",
+      "S20261129-015439#6 fall",
+      "S20261129-015439#13 fall",
+      "S20261129-022524#7 fall",
+      "S20261129-022524#13 fall",
+      "S20261129-024954#5 fall",
+      "S20261129-024954#10 fall"
+    ]
+  },
+  "ml": {
+    "validation": "GroupKFold theo phiên (leave-session-out)",
+    "params": {
+      "n_estimators": 200,
+      "max_depth": 10,
+      "class_weight": "balanced",
+      "random_state": 42,
+      "n_jobs": 1
+    },
+    "multiclass": {
+      "class_order": [
+        "bend",
+        "fall",
+        "jump",
+        "lie",
+        "run",
+        "sit",
+        "sit_stand",
+        "stand",
+        "walk"
+      ],
+      "confusion_matrix": [
+        [
+          32,
+          4,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          306,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          34,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          54,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          3,
+          2,
+          0,
+          30,
+          0,
+          0,
+          0,
+          6
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          23,
+          0,
+          24,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          29,
+          0,
+          7
+        ],
+        [
+          0,
+          0,
+          0,
+          1,
+          0,
+          17,
+          0,
+          29,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          3,
+          11,
+          25
+        ]
+      ],
+      "per_class": {
+        "bend": {
+          "precision": 0.9411764705882353,
+          "recall": 0.8888888888888888,
+          "f1-score": 0.9142857142857143,
+          "support": 36.0
+        },
+        "fall": {
+          "precision": 0.9745222929936306,
+          "recall": 0.996742671009772,
+          "f1-score": 0.9855072463768116,
+          "support": 307.0
+        },
+        "jump": {
+          "precision": 0.9444444444444444,
+          "recall": 0.9444444444444444,
+          "f1-score": 0.9444444444444444,
+          "support": 36.0
+        },
+        "lie": {
+          "precision": 0.9818181818181818,
+          "recall": 1.0,
+          "f1-score": 0.9908256880733946,
+          "support": 54.0
+        },
+        "run": {
+          "precision": 0.967741935483871,
+          "recall": 0.7317073170731707,
+          "f1-score": 0.8333333333333334,
+          "support": 41.0
+        },
+        "sit": {
+          "precision": 0.5609756097560976,
+          "recall": 0.4791666666666667,
+          "f1-score": 0.5168539325842697,
+          "support": 48.0
+        },
+        "sit_stand": {
+          "precision": 0.90625,
+          "recall": 0.8055555555555556,
+          "f1-score": 0.8529411764705882,
+          "support": 36.0
+        },
+        "stand": {
+          "precision": 0.453125,
+          "recall": 0.6170212765957447,
+          "f1-score": 0.5225225225225225,
+          "support": 47.0
+        },
+        "walk": {
+          "precision": 0.6410256410256411,
+          "recall": 0.6097560975609756,
+          "f1-score": 0.625,
+          "support": 41.0
+        },
+        "accuracy": 0.8699690402476781,
+        "macro avg": {
+          "precision": 0.8190088417900114,
+          "recall": 0.7859203241994687,
+          "f1-score": 0.798412673121231,
+          "support": 646.0
+        },
+        "weighted avg": {
+          "precision": 0.8775341387207206,
+          "recall": 0.8699690402476781,
+          "f1-score": 0.8712611359909311,
+          "support": 646.0
+        }
+      }
+    },
+    "fall_vs_not": {
+      "class_order": [
+        "fall",
+        "not_fall"
+      ],
+      "confusion_matrix": [
+        [
+          306,
+          1
+        ],
+        [
+          8,
+          331
+        ]
+      ],
+      "per_class": {
+        "fall": {
+          "precision": 0.9745222929936306,
+          "recall": 0.996742671009772,
+          "f1-score": 0.9855072463768116,
+          "support": 307.0
+        },
+        "not_fall": {
+          "precision": 0.9969879518072289,
+          "recall": 0.976401179941003,
+          "f1-score": 0.9865871833084948,
+          "support": 339.0
+        },
+        "accuracy": 0.9860681114551083,
+        "macro avg": {
+          "precision": 0.9857551224004297,
+          "recall": 0.9865719254753875,
+          "f1-score": 0.9860472148426532,
+          "support": 646.0
+        },
+        "weighted avg": {
+          "precision": 0.986311547386525,
+          "recall": 0.9860681114551083,
+          "f1-score": 0.9860739625065957,
+          "support": 646.0
+        }
+      }
+    },
+    "block_level": {
+      "fall_blocks": 9,
+      "detected": 9,
+      "nonfall_blocks": 57,
+      "false_alarm": 4,
+      "false_alarm_activities": {
+        "bend": 2,
+        "run": 1,
+        "jump": 1
+      }
+    }
+  },
+  "files": [
+    "P01_S20261129-014349.csv",
+    "P01_S20261129-015118.csv",
+    "P01_S20261129-015439.csv",
+    "P01_S20261129-022524.csv",
+    "P01_S20261129-024954.csv"
+  ],
+  "limits": [
+    "Một người/vài phiên: chưa chứng minh tổng quát cho người khác.",
+    "Ngã mô phỏng xuống đệm, không phải tai nạn thật.",
+    "Nhãn theo lời nhắc web, có thể lệch ~10 s; phần đầu mỗi khối bị bỏ."
+  ],
+  "model": "data\\models\\chest-fall-v1.joblib",
+  "metadata": {
+    "bundle_version": 1,
+    "model_type": "RandomForestClassifier",
+    "feature_schema": 1,
+    "feature_names": [
+      "mean_x_mg",
+      "mean_y_mg",
+      "mean_z_mg",
+      "norm_std_mg",
+      "norm_min_mg",
+      "norm_max_mg",
+      "norm_rms_mg",
+      "jerk_max_gps_x10",
+      "tilt_range_deg_x100",
+      "tail_norm_std_mg"
+    ],
+    "feature_scales": [
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      10,
+      100,
+      1000
+    ],
+    "feature_count": 10,
+    "input_encoding": "int16_quantized_schema1",
+    "window_ms": 5000,
+    "sample_rate_hz": 50,
+    "min_samples": 225,
+    "max_gap_ms": 60,
+    "tail_ms": 1000,
+    "std_ddof": 0,
+    "rounding": "half_away_from_zero_saturate_int16",
+    "data_kind": "REAL",
+    "training_data_sha256": "5d80af6c85beee00ad7a106693f54b75e0d75942c96812cc31a5eeeb77ccd86a",
+    "created_utc": "2026-11-28T20:01:11.330282+00:00",
+    "class_labels": [
+      "bend",
+      "fall",
+      "jump",
+      "lie",
+      "run",
+      "sit",
+      "sit_stand",
+      "stand",
+      "walk"
+    ],
+    "hyperparameters": {
+      "n_estimators": 200,
+      "max_depth": 10,
+      "class_weight": "balanced",
+      "random_state": 42,
+      "n_jobs": 1
+    },
+    "training_people": [
+      "P01"
+    ],
+    "holdout_people": [],
+    "library_versions": {
+      "python": "3.13.13",
+      "numpy": "2.5.4",
+      "scikit_learn": "1.9.1",
+      "joblib": "1.6.0"
+    },
+    "validation_scope": "chest_session_cv_no_person_holdout",
+    "training_record_count": 646,
+    "source_files": [
+      "P01_S20261129-014349.csv",
+      "P01_S20261129-015118.csv",
+      "P01_S20261129-015439.csv",
+      "P01_S20261129-022524.csv",
+      "P01_S20261129-024954.csv"
+    ],
+    "label_kind": "chest_activity_keys (stand/walk/run/sit/lie/fall), not backend schema-1 labels"
+  }
+}

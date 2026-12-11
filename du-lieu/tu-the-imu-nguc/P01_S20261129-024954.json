@@ -1,0 +1,45 @@
+{
+ "person": "P01",
+ "session": "S20261129-024954",
+ "plan": [
+  "bend",
+  "run",
+  "jump",
+  "walk",
+  "stand",
+  "fall",
+  "sit_stand",
+  "sit",
+  "lie",
+  "sit_stand",
+  "fall",
+  "jump",
+  "walk",
+  "run",
+  "lie",
+  "stand",
+  "sit",
+  "bend"
+ ],
+ "block_ms": 20000,
+ "rows": 18005,
+ "end_reason": "hoàn thành",
+ "blocks_done": 18,
+ "firmware_lines": [
+  {
+   "t": "01:49:12",
+   "line": "RAW on 4096",
+   "activity": null
+  },
+  {
+   "t": "01:57:47",
+   "line": "EVENT FALL_SUSPECT seq=324 journal=ok",
+   "activity": "sit_stand"
+  },
+  {
+   "t": "02:30:11",
+   "line": "RAW on 4096",
+   "activity": "jump"
+  }
+ ]
+}

@@ -1,0 +1,387 @@
+{
+  "loading": {
+    "valid_windows": 536,
+    "skipped_windows": {
+      "sample_gap": 221,
+      "mixed_labels": 56
+    },
+    "sessions": 10,
+    "raw_samples": 175218
+  },
+  "grouped_cv": [
+    {
+      "fold": 1,
+      "train_people": [
+        "P03"
+      ],
+      "validation_people": [
+        "P01"
+      ],
+      "per_class": {
+        "fall": {
+          "precision": 0.2909090909090909,
+          "recall": 0.34782608695652173,
+          "f1-score": 0.31683168316831684,
+          "support": 46.0
+        },
+        "other": {
+          "precision": 0.5652173913043478,
+          "recall": 0.610738255033557,
+          "f1-score": 0.5870967741935483,
+          "support": 149.0
+        },
+        "rest": {
+          "precision": 0.9349593495934959,
+          "recall": 0.8582089552238806,
+          "f1-score": 0.8949416342412452,
+          "support": 134.0
+        },
+        "running": {
+          "precision": 0.3235294117647059,
+          "recall": 0.5789473684210527,
+          "f1-score": 0.41509433962264153,
+          "support": 38.0
+        },
+        "walking": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 40.0
+        },
+        "accuracy": 0.5995085995085995,
+        "macro avg": {
+          "precision": 0.4229230487143282,
+          "recall": 0.4791441331270024,
+          "f1-score": 0.44279288624515034,
+          "support": 407.0
+        },
+        "weighted avg": {
+          "precision": 0.5778326289404256,
+          "recall": 0.5995085995085995,
+          "f1-score": 0.5841460458834608,
+          "support": 407.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          16,
+          10,
+          0,
+          20,
+          0
+        ],
+        [
+          27,
+          91,
+          5,
+          26,
+          0
+        ],
+        [
+          0,
+          19,
+          115,
+          0,
+          0
+        ],
+        [
+          12,
+          4,
+          0,
+          22,
+          0
+        ],
+        [
+          0,
+          37,
+          3,
+          0,
+          0
+        ]
+      ],
+      "class_order": [
+        "fall",
+        "other",
+        "rest",
+        "running",
+        "walking"
+      ]
+    },
+    {
+      "fold": 2,
+      "train_people": [
+        "P01"
+      ],
+      "validation_people": [
+        "P03"
+      ],
+      "per_class": {
+        "fall": {
+          "precision": 0.25,
+          "recall": 0.8333333333333334,
+          "f1-score": 0.38461538461538464,
+          "support": 6.0
+        },
+        "other": {
+          "precision": 0.9090909090909091,
+          "recall": 0.5555555555555556,
+          "f1-score": 0.6896551724137931,
+          "support": 36.0
+        },
+        "rest": {
+          "precision": 0.8947368421052632,
+          "recall": 0.9444444444444444,
+          "f1-score": 0.918918918918919,
+          "support": 18.0
+        },
+        "running": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 6.0
+        },
+        "walking": {
+          "precision": 0.5454545454545454,
+          "recall": 1.0,
+          "f1-score": 0.7058823529411765,
+          "support": 6.0
+        },
+        "accuracy": 0.6666666666666666,
+        "macro avg": {
+          "precision": 0.5198564593301436,
+          "recall": 0.6666666666666666,
+          "f1-score": 0.5398143657778547,
+          "support": 72.0
+        },
+        "weighted avg": {
+          "precision": 0.7445175438596491,
+          "recall": 0.6666666666666666,
+          "f1-score": 0.6654321273996731,
+          "support": 72.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          5,
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          9,
+          20,
+          2,
+          0,
+          5
+        ],
+        [
+          0,
+          1,
+          17,
+          0,
+          0
+        ],
+        [
+          6,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          6
+        ]
+      ],
+      "class_order": [
+        "fall",
+        "other",
+        "rest",
+        "running",
+        "walking"
+      ]
+    }
+  ],
+  "holdout_people": [
+    "P04"
+  ],
+  "training_people": [
+    "P01",
+    "P03"
+  ],
+  "holdout_windows": 57,
+  "training_windows": 479,
+  "holdout_metrics": {
+    "per_class": {
+      "fall": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 6.0
+      },
+      "other": {
+        "precision": 0.8846153846153846,
+        "recall": 0.8518518518518519,
+        "f1-score": 0.8679245283018868,
+        "support": 27.0
+      },
+      "rest": {
+        "precision": 0.9375,
+        "recall": 1.0,
+        "f1-score": 0.967741935483871,
+        "support": 15.0
+      },
+      "running": {
+        "precision": 0.3333333333333333,
+        "recall": 0.3333333333333333,
+        "f1-score": 0.3333333333333333,
+        "support": 3.0
+      },
+      "walking": {
+        "precision": 0.8333333333333334,
+        "recall": 0.8333333333333334,
+        "f1-score": 0.8333333333333334,
+        "support": 6.0
+      },
+      "accuracy": 0.8771929824561403,
+      "macro avg": {
+        "precision": 0.7977564102564103,
+        "recall": 0.8037037037037038,
+        "f1-score": 0.800466626090485,
+        "support": 57.0
+      },
+      "weighted avg": {
+        "precision": 0.8762651821862348,
+        "recall": 0.8771929824561403,
+        "f1-score": 0.8763173911650705,
+        "support": 57.0
+      }
+    },
+    "confusion_matrix": [
+      [
+        6,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        23,
+        1,
+        2,
+        1
+      ],
+      [
+        0,
+        0,
+        15,
+        0,
+        0
+      ],
+      [
+        0,
+        2,
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        5
+      ]
+    ],
+    "class_order": [
+      "fall",
+      "other",
+      "rest",
+      "running",
+      "walking"
+    ]
+  },
+  "limits": [
+    "Offline window classification, not event-level accident detection.",
+    "No real-time alarm latency, false alarms per hour, RF loss or worker safety validation.",
+    "Score is uncalibrated; tiny subject counts and simulated falls limit generalization.",
+    "REAL is a user declaration, not an independently verified provenance claim.",
+    "Do not tune this model or thresholds after reviewing the holdout results."
+  ],
+  "metadata": {
+    "bundle_version": 1,
+    "model_type": "RandomForestClassifier",
+    "feature_schema": 1,
+    "feature_names": [
+      "mean_x_mg",
+      "mean_y_mg",
+      "mean_z_mg",
+      "norm_std_mg",
+      "norm_min_mg",
+      "norm_max_mg",
+      "norm_rms_mg",
+      "jerk_max_gps_x10",
+      "tilt_range_deg_x100",
+      "tail_norm_std_mg"
+    ],
+    "feature_scales": [
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      10,
+      100,
+      1000
+    ],
+    "feature_count": 10,
+    "input_encoding": "int16_quantized_schema1",
+    "window_ms": 5000,
+    "sample_rate_hz": 50,
+    "min_samples": 225,
+    "max_gap_ms": 60,
+    "tail_ms": 1000,
+    "std_ddof": 0,
+    "rounding": "half_away_from_zero_saturate_int16",
+    "data_kind": "REAL",
+    "training_data_sha256": "f0382adab16df4365cd280a486dbdc4d386589817d575738464969303d39527e",
+    "created_utc": "2026-12-11T19:53:30.775604+00:00",
+    "class_labels": [
+      "fall",
+      "other",
+      "rest",
+      "running",
+      "walking"
+    ],
+    "hyperparameters": {
+      "n_estimators": 100,
+      "max_depth": 10,
+      "class_weight": "balanced",
+      "random_state": 42,
+      "n_jobs": 1
+    },
+    "training_people": [
+      "P01",
+      "P03"
+    ],
+    "holdout_people": [
+      "P04"
+    ],
+    "library_versions": {
+      "python": "3.13.13",
+      "numpy": "2.5.4",
+      "scikit_learn": "1.9.1",
+      "joblib": "1.6.0"
+    },
+    "validation_scope": "experimental_offline_person_holdout",
+    "training_record_count": 536
+  },
+  "artifact_sha256": "f3ae335e8ca06eeab9097fa930747a241e5f131a5b2cecf55bbb94ff8fc8e67b"
+}

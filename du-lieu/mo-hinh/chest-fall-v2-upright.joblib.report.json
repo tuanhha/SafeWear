@@ -1,0 +1,664 @@
+{
+  "sessions": [
+    "P01/S20261129-014349",
+    "P01/S20261129-015439",
+    "P01/S20261129-022524",
+    "P01/S20261129-024954",
+    "P01/S20261129-031836",
+    "P01/S20261201-184631"
+  ],
+  "blocks": 108,
+  "windows": 1288,
+  "windows_per_label": {
+    "lie": 104,
+    "fall": 423,
+    "run": 97,
+    "sit": 104,
+    "walk": 97,
+    "stand": 103,
+    "bend": 92,
+    "sit_stand": 92,
+    "jump": 92,
+    "stumble": 28,
+    "sit_hard": 28,
+    "lie_fast": 28
+  },
+  "skipped_windows": {
+    "sample_gap": 92
+  },
+  "fall_impacts": [
+    {
+      "session": "S20261129-014349",
+      "block": 1,
+      "activity": "fall",
+      "impacts_ms_in_block": [
+        6989,
+        13089,
+        14969,
+        18109
+      ]
+    },
+    {
+      "session": "S20261129-014349",
+      "block": 9,
+      "activity": "fall",
+      "impacts_ms_in_block": [
+        8158,
+        9978,
+        12298,
+        16578
+      ]
+    },
+    {
+      "session": "S20261129-015439",
+      "block": 6,
+      "activity": "fall",
+      "impacts_ms_in_block": [
+        2712,
+        4632,
+        6172,
+        7952,
+        9792,
+        11812,
+        14232,
+        18772
+      ]
+    },
+    {
+      "session": "S20261129-015439",
+      "block": 13,
+      "activity": "fall",
+      "impacts_ms_in_block": [
+        4781,
+        7641,
+        9621,
+        11721,
+        13661,
+        15761,
+        17381,
+        19281
+      ]
+    },
+    {
+      "session": "S20261129-022524",
+      "block": 7,
+      "activity": "fall",
+      "impacts_ms_in_block": [
+        3517,
+        6337,
+        9797,
+        13937,
+        17857
+      ]
+    },
+    {
+      "session": "S20261129-022524",
+      "block": 13,
+      "activity": "fall",
+      "impacts_ms_in_block": [
+        4269,
+        5969,
+        7489,
+        9429,
+        11229,
+        12929,
+        14649,
+        16589,
+        18589
+      ]
+    },
+    {
+      "session": "S20261129-024954",
+      "block": 5,
+      "activity": "fall",
+      "impacts_ms_in_block": [
+        2233,
+        5473,
+        8533,
+        10673,
+        12193,
+        15673,
+        18953
+      ]
+    },
+    {
+      "session": "S20261129-024954",
+      "block": 10,
+      "activity": "fall",
+      "impacts_ms_in_block": [
+        3269,
+        6309,
+        10049,
+        13269,
+        16449,
+        19989
+      ]
+    },
+    {
+      "session": "S20261129-031836",
+      "block": 4,
+      "activity": "fall",
+      "impacts_ms_in_block": [
+        5060,
+        7080,
+        9200,
+        11160,
+        13560,
+        17920
+      ]
+    },
+    {
+      "session": "S20261129-031836",
+      "block": 16,
+      "activity": "fall",
+      "impacts_ms_in_block": [
+        800,
+        3660,
+        5280,
+        7460,
+        9100,
+        13340,
+        16580,
+        19980
+      ]
+    },
+    {
+      "session": "S20261201-184631",
+      "block": 12,
+      "activity": "fall",
+      "impacts_ms_in_block": [
+        480,
+        6320,
+        10480,
+        14380
+      ]
+    },
+    {
+      "session": "S20261201-184631",
+      "block": 19,
+      "activity": "fall",
+      "impacts_ms_in_block": [
+        620,
+        5320,
+        9260,
+        13200,
+        17320
+      ]
+    }
+  ],
+  "firmware_rule": {
+    "fall_blocks": 12,
+    "detected": 1,
+    "nonfall_blocks": 96,
+    "false_alarm": 9,
+    "false_alarm_activities": {
+      "sit_stand": 1,
+      "jump": 4,
+      "stand": 1,
+      "stumble": 2,
+      "lie_fast": 1
+    },
+    "missed": [
+      "S20261129-014349#1 fall",
+      "S20261129-014349#9 fall",
+      "S20261129-015439#6 fall",
+      "S20261129-015439#13 fall",
+      "S20261129-022524#7 fall",
+      "S20261129-022524#13 fall",
+      "S20261129-024954#5 fall",
+      "S20261129-024954#10 fall",
+      "S20261129-031836#4 fall",
+      "S20261129-031836#16 fall",
+      "S20261201-184631#19 fall"
+    ]
+  },
+  "ml": {
+    "validation": "GroupKFold theo phiên (leave-session-out)",
+    "params": {
+      "n_estimators": 200,
+      "max_depth": 10,
+      "class_weight": "balanced",
+      "random_state": 42,
+      "n_jobs": 1
+    },
+    "multiclass": {
+      "class_order": [
+        "bend",
+        "fall",
+        "jump",
+        "lie",
+        "lie_fast",
+        "run",
+        "sit",
+        "sit_hard",
+        "sit_stand",
+        "stand",
+        "stumble",
+        "walk"
+      ],
+      "confusion_matrix": [
+        [
+          72,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          14
+        ],
+        [
+          4,
+          418,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          68,
+          0,
+          0,
+          23,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          97,
+          7,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          6,
+          11,
+          0,
+          11,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          25,
+          0,
+          0,
+          63,
+          0,
+          0,
+          1,
+          0,
+          2,
+          6
+        ],
+        [
+          2,
+          0,
+          0,
+          28,
+          0,
+          0,
+          54,
+          0,
+          0,
+          10,
+          0,
+          10
+        ],
+        [
+          0,
+          0,
+          8,
+          0,
+          0,
+          17,
+          0,
+          0,
+          3,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          2,
+          0,
+          1,
+          76,
+          0,
+          9,
+          4
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          97,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          0,
+          0,
+          12,
+          0,
+          0,
+          0
+        ],
+        [
+          5,
+          0,
+          0,
+          0,
+          0,
+          7,
+          6,
+          0,
+          3,
+          0,
+          0,
+          76
+        ]
+      ],
+      "per_class": {
+        "bend": {
+          "precision": 0.8089887640449438,
+          "recall": 0.782608695652174,
+          "f1-score": 0.7955801104972375,
+          "support": 92.0
+        },
+        "fall": {
+          "precision": 0.9631336405529954,
+          "recall": 0.9881796690307328,
+          "f1-score": 0.9754959159859977,
+          "support": 423.0
+        },
+        "jump": {
+          "precision": 0.6732673267326733,
+          "recall": 0.7391304347826086,
+          "f1-score": 0.7046632124352331,
+          "support": 92.0
+        },
+        "lie": {
+          "precision": 0.7132352941176471,
+          "recall": 0.9326923076923077,
+          "f1-score": 0.8083333333333333,
+          "support": 104.0
+        },
+        "lie_fast": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 28.0
+        },
+        "run": {
+          "precision": 0.4921875,
+          "recall": 0.6494845360824743,
+          "f1-score": 0.56,
+          "support": 97.0
+        },
+        "sit": {
+          "precision": 0.8307692307692308,
+          "recall": 0.5192307692307693,
+          "f1-score": 0.6390532544378699,
+          "support": 104.0
+        },
+        "sit_hard": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 28.0
+        },
+        "sit_stand": {
+          "precision": 0.7916666666666666,
+          "recall": 0.8260869565217391,
+          "f1-score": 0.8085106382978723,
+          "support": 92.0
+        },
+        "stand": {
+          "precision": 0.9065420560747663,
+          "recall": 0.941747572815534,
+          "f1-score": 0.9238095238095239,
+          "support": 103.0
+        },
+        "stumble": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 28.0
+        },
+        "walk": {
+          "precision": 0.6846846846846847,
+          "recall": 0.7835051546391752,
+          "f1-score": 0.7307692307692307,
+          "support": 97.0
+        },
+        "accuracy": 0.7927018633540373,
+        "macro avg": {
+          "precision": 0.5720395969703007,
+          "recall": 0.5968888413706263,
+          "f1-score": 0.5788512682971916,
+          "support": 1288.0
+        },
+        "weighted avg": {
+          "precision": 0.7645289813021288,
+          "recall": 0.7927018633540373,
+          "f1-score": 0.7732339583544023,
+          "support": 1288.0
+        }
+      }
+    },
+    "fall_vs_not": {
+      "class_order": [
+        "fall",
+        "not_fall"
+      ],
+      "confusion_matrix": [
+        [
+          418,
+          5
+        ],
+        [
+          16,
+          849
+        ]
+      ],
+      "per_class": {
+        "fall": {
+          "precision": 0.9631336405529954,
+          "recall": 0.9881796690307328,
+          "f1-score": 0.9754959159859977,
+          "support": 423.0
+        },
+        "not_fall": {
+          "precision": 0.9941451990632318,
+          "recall": 0.9815028901734104,
+          "f1-score": 0.987783595113438,
+          "support": 865.0
+        },
+        "accuracy": 0.9836956521739131,
+        "macro avg": {
+          "precision": 0.9786394198081136,
+          "recall": 0.9848412796020716,
+          "f1-score": 0.9816397555497178,
+          "support": 1288.0
+        },
+        "weighted avg": {
+          "precision": 0.983960502440693,
+          "recall": 0.9836956521739131,
+          "f1-score": 0.9837481228534168,
+          "support": 1288.0
+        }
+      }
+    },
+    "block_level": {
+      "fall_blocks": 12,
+      "detected": 12,
+      "nonfall_blocks": 94,
+      "false_alarm": 2,
+      "false_alarm_activities": {
+        "bend": 1,
+        "lie_fast": 1
+      }
+    }
+  },
+  "gyro_comparison": "Cần ít nhất 2 phiên có gyro và hiệu chỉnh.",
+  "feature_kind": "upright",
+  "files": [
+    "P01_S20261129-014349.csv",
+    "P01_S20261129-015118.csv",
+    "P01_S20261129-015439.csv",
+    "P01_S20261129-022524.csv",
+    "P01_S20261129-024954.csv",
+    "P01_S20261129-031836.csv",
+    "P01_S20261201-184631.csv"
+  ],
+  "limits": [
+    "Một người/vài phiên: chưa chứng minh tổng quát cho người khác.",
+    "Ngã mô phỏng xuống đệm, không phải tai nạn thật.",
+    "Nhãn theo lời nhắc web, có thể lệch ~10 s; phần đầu mỗi khối bị bỏ."
+  ],
+  "model": "data\\models\\chest-fall-v2-upright.joblib",
+  "metadata": {
+    "bundle_version": 1,
+    "model_type": "RandomForestClassifier",
+    "feature_schema": 1,
+    "feature_names": [
+      "mean_x_mg",
+      "mean_y_mg",
+      "mean_z_mg",
+      "norm_std_mg",
+      "norm_min_mg",
+      "norm_max_mg",
+      "norm_rms_mg",
+      "jerk_max_gps_x10",
+      "tilt_range_deg_x100",
+      "tail_norm_std_mg"
+    ],
+    "feature_scales": [
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      10,
+      100,
+      1000
+    ],
+    "feature_count": 10,
+    "input_encoding": "int16_quantized_schema1",
+    "window_ms": 5000,
+    "sample_rate_hz": 50,
+    "min_samples": 225,
+    "max_gap_ms": 60,
+    "tail_ms": 1000,
+    "std_ddof": 0,
+    "rounding": "half_away_from_zero_saturate_int16",
+    "data_kind": "REAL",
+    "training_data_sha256": "ded30eda279e92e2a66d49032c95bb77c082f4fdb1018785df139920ecb870eb",
+    "created_utc": "2026-12-01T12:04:58.283382+00:00",
+    "class_labels": [
+      "bend",
+      "fall",
+      "jump",
+      "lie",
+      "lie_fast",
+      "run",
+      "sit",
+      "sit_hard",
+      "sit_stand",
+      "stand",
+      "stumble",
+      "walk"
+    ],
+    "hyperparameters": {
+      "n_estimators": 200,
+      "max_depth": 10,
+      "class_weight": "balanced",
+      "random_state": 42,
+      "n_jobs": 1
+    },
+    "training_people": [
+      "P01"
+    ],
+    "holdout_people": [],
+    "library_versions": {
+      "python": "3.13.13",
+      "numpy": "2.5.4",
+      "scikit_learn": "1.9.1",
+      "joblib": "1.6.0"
+    },
+    "validation_scope": "chest_session_cv_no_person_holdout",
+    "training_record_count": 1288,
+    "source_files": [
+      "P01_S20261129-014349.csv",
+      "P01_S20261129-015118.csv",
+      "P01_S20261129-015439.csv",
+      "P01_S20261129-022524.csv",
+      "P01_S20261129-024954.csv",
+      "P01_S20261129-031836.csv",
+      "P01_S20261201-184631.csv"
+    ],
+    "feature_kind": "upright",
+    "model_feature_names": [
+      "mean_vertical_g",
+      "mean_horizontal_g",
+      "mean_tilt_deg",
+      "norm_std_mg",
+      "norm_min_mg",
+      "norm_max_mg",
+      "norm_rms_mg",
+      "jerk_max_gps_x10",
+      "tail_norm_std_mg"
+    ],
+    "label_kind": "chest_activity_keys (stand/walk/run/sit/lie/fall), not backend schema-1 labels"
+  }
+}
