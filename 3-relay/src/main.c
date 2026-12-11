@@ -126,6 +126,8 @@ static uint32_t get32(const uint8_t *p) {
     return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
 }
 
+// ★★★ KHU R1: RELAY NHẬN LoRa ★★★
+// Nhận gói từ bo ngực, kiểm CRC, bỏ gói trùng.
 // ► Có gói mới thì đọc ra và đưa cho relay_receive() kiểm tra, lọc trùng, xếp hàng.
 static void poll_receive(uint32_t now) {
     if (!lora_is_packet_available(&radio)) return;
@@ -157,6 +159,8 @@ static void finish_tx(uint32_t now, bool ok) {
               ok ? "ok" : "FAILED", (unsigned long)(relay.eligible_ms - now));
 }
 
+// ★★★ KHU R2: RELAY PHÁT LẠI ★★★
+// Phát lại gói để kéo dài tầm xa. Gateway nhận ở KHU G1.
 // ► Hết giờ nghỉ và có khung chờ (relay_next) thì phát; quá 100 ms chưa xong coi là lỗi.
 static void service_tx(uint32_t now) {
     if (transmitting) {

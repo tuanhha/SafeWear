@@ -197,6 +197,8 @@ def create_app(db_path=None, demo=False, serial_port=None, model_path=None,*,
             raise HTTPException(400, "Tình huống mô phỏng không hợp lệ") from exc
         return receiver.state()
 
+    # ★★★ KHU S6: ĐẨY TRẠNG THÁI LÊN WEB ★★★
+    # Mỗi 1 s gửi toàn bộ trạng thái qua WebSocket. Web nhận ở KHU W1.
     # ► Kênh trực tiếp: mỗi 1 s gửi receiver.state() cho trình duyệt.
     @app.websocket("/ws")
     async def live(ws: WebSocket):

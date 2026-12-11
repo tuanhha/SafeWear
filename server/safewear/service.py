@@ -128,6 +128,8 @@ class Receiver:
             merged.setdefault(event_id,event)
         return sorted(merged.values(),key=lambda e:(e["state"]=="RESOLVED",e["received_at"]))
 
+    # ★★★ KHU S3: SERVER XỬ LÝ GÓI ★★★
+    # Giải mã (KHU S2), lưu SQLite, tạo/cập nhật cảnh báo khi gặp EVENT.
     # ► Xử lý một dòng từ gateway (các bước ở phần tổng quan đầu file). Trả True nếu dữ liệu được nhận.
     def ingest(self, line: bytes, received_at=None):
         try:
@@ -192,6 +194,8 @@ class Receiver:
                 self._reconcile_gateway(result)
         return telemetry_accepted
 
+    # ★★★ KHU S4: SERVER CẬP NHẬT NGƯỜI ĐEO + AI VẬN ĐỘNG ★★★
+    # Cập nhật HR/SpO2, đưa 10 đặc trưng vào mô hình vận động (KHU S5). Chỉ hiển thị, không tạo cảnh báo.
     # ► Cập nhật từ snapshot: bỏ khung cũ/trùng (so số thứ tự), xử lý bo khởi động lại (boot mới),
     #   lưu HR/SpO2 gần nhất kèm thời điểm đo thật để web hiện số "đang giữ" làm mờ.
     def _snapshot(self,node,frame,metadata,now):
@@ -335,6 +339,8 @@ class Receiver:
         return event
 
 
+# ★★★ KHU S1: SERVER ĐỌC CỔNG USB CỦA GATEWAY ★★★
+# Đọc từng dòng từ gateway, chuyển cho ingest (KHU S3).
 # ► Đọc cổng serial của gateway. Luồng riêng (_read) đọc byte, tách dòng, xếp vào hai hàng đợi:
 #   sự kiện (ưu tiên) và thường. Hàm run() (async) lấy dần ra và gọi receiver.ingest().
 class SerialSource:

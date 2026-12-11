@@ -33,6 +33,8 @@ function chart(svg,points){
   path.setAttribute('d',d);path.setAttribute('fill','none');path.setAttribute('stroke','#8bbda0');path.setAttribute('stroke-width','1.8');
   svg.append(path);
 }
+// ★★★ KHU W2: WEB VẼ THẺ NGƯỜI ĐEO ★★★
+// HR, SpO2, dòng Vận động (từ KHU S5), pin, tín hiệu.
 // ► Vẽ / cập nhật thẻ của một người đeo. Số "đang giữ" (đo lúc tay yên) hiện mờ kèm thời điểm đo.
 function renderNode(node){
   let card=cards.get(node.id);
@@ -72,6 +74,8 @@ async function post(url,body){
   if(!response.ok){const err=await response.json().catch(()=>({}));throw Error(err.detail||'Không thực hiện được thao tác.');}
   return response.json();
 }
+// ★★★ KHU W3: WEB BẢNG CẢNH BÁO ★★★
+// Danh sách ngã/SOS/sinh hiệu, nút Tiếp nhận và Đã xử lý.
 // ► Vẽ bảng cảnh báo; mỗi dòng có nút theo trạng thái (ALARM: Tiếp nhận + Đã xử lý; ACKNOWLEDGED: Đã xử lý).
 function renderEvents(events){
   const target=byId('event-list');target.replaceChildren();
@@ -116,6 +120,8 @@ function render(data){
   lines.forEach(line=>{const p=document.createElement('div');p.textContent=line;diagnostic.append(p);});
 }
 async function refresh(){try{const response=await fetch('/api/latest');if(response.ok)render(await response.json());}catch(_){}}
+// ★★★ KHU W1: WEB NHẬN DỮ LIỆU THỜI GIAN THỰC ★★★
+// Mở WebSocket tới server (KHU S6), mỗi bản tin gọi render.
 // ► Mở WebSocket nhận trạng thái mỗi 1 s; đứt thì nối lại sau 1,5 s.
 function connect(){
   socket=new WebSocket(`${location.protocol==='https:'?'wss':'ws'}://${location.host}/ws`);

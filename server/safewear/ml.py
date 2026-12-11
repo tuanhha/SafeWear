@@ -56,6 +56,8 @@ def _population_std(values: Sequence[float]) -> float:
     return math.sqrt(math.fsum((value - mean) ** 2 for value in values) / len(values))
 
 
+# ★★★ KHU S5a: CÔNG THỨC 10 ĐẶC TRƯNG (BẢN PYTHON, DÙNG KHI HUẤN LUYỆN) ★★★
+# Giống hệt bản C trên bo (KHU N3), để dữ liệu train và dữ liệu thật cùng một kiểu.
 def extract_features(samples: Sequence[IMUSample], window_start_ms: int) -> FeatureWindow:
     """Lấy một cửa sổ nửa mở [start, start+5000); không bao giờ lấp mẫu bị thiếu.
 
@@ -149,6 +151,8 @@ def validate_metadata(metadata: Any) -> None:
         raise ValueError("Unsupported model class label")
 
 
+# ★★★ KHU S5: MÔ HÌNH VẬN ĐỘNG (RANDOM FOREST 100 CÂY) ★★★
+# Nạp file .joblib, kiểm schema, dự đoán rest/walking/running/fall/other kèm độ tin cậy.
 class ActivityClassifier:
     """Chỉ để chú thích lúc chạy; dự đoán không bao giờ tạo hay đóng cảnh báo."""
 

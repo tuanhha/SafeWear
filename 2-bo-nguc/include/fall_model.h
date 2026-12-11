@@ -7,6 +7,8 @@
 #pragma once
 #include <stdint.h>
 
+// ★★★ KHU N4c: 15 CÂY QUYẾT ĐỊNH (SINH TỰ ĐỘNG TỪ DỮ LIỆU) ★★★
+// Xuất bởi tools/export_fall_model_c.py sau khi huấn luyện trên laptop. Được gọi từ KHU N4.
 #define SW_FALL_MODEL_TREES 15
 
 static inline uint8_t sw_fall_tree0(const float *f) {

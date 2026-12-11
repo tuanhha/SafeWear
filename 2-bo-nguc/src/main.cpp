@@ -180,6 +180,8 @@ static bool imuConfigure() {
          i2cWriteReg(0x1B, 0x10);    // con quay +-1000 dps, 32,8 LSB/dps (chỉ dùng cho luồng dữ liệu thô)
 }
 static int16_t gyroRaw[3] = {0, 0, 0};
+// ★★★ KHU N1: ĐỌC IMU (GIA TỐC) 50 LẦN/GIÂY ★★★
+// Đọc MPU-6500 qua I2C. Mẫu đi hai đường: đặc trưng gửi LoRa (KHU N3) và AI ngã (KHU N4).
 // ► Đọc một mẫu gia tốc (đơn vị g). Lỗi thì đánh dấu IMU hỏng và thử cấu hình lại sau 1 s.
 static bool imuRead(float *x, float *y, float *z, uint32_t now) {
   if (!imuOk) {
@@ -246,6 +248,8 @@ static WristState wrist = {};
 static uint32_t wristPackets = 0;
 static uint16_t wristLostAtLastSnapshot = 0;
 static uint16_t get16(const uint8_t *p) { return (uint16_t)p[0] | ((uint16_t)p[1] << 8); }
+// ★★★ KHU N2: NHẬN BLE TỪ VÒNG TAY ★★★
+// Bắt gói quảng bá của vòng tay (KHU V4), lấy HR/SpO2 để gửi lên và để ghép với ngã (KHU N6).
 // ► Được BLE gọi mỗi khi thấy một gói quảng bá. Lọc đúng gói của vòng tay, giải mã 25 byte
 //   (bố cục wrist_ble.h) vào WristState. Chạy trong ngữ cảnh BLE nên chép dữ liệu có khóa.
 static void scanCallback(ble_gap_evt_adv_report_t *report) {
@@ -376,6 +380,8 @@ static void sentOrTimedOut(uint32_t now, bool success) {
   }
   if (!success) { healthy = false; retryMs = now; }
 }
+// ★★★ KHU N8: GỬI LoRa ★★★
+// Gửi EVENT (ưu tiên, chờ xác nhận, gửi lại) và SNAPSHOT qua Ra-02. Relay nhận ở KHU R1.
 // ► Bộ lập lịch LoRa (gọi mỗi vòng loop): hết giờ nghỉ thì phát sự kiện trước, rồi snapshot.
 //   Snapshot cũ hơn 2 s thì bỏ. Trước khi phát cập nhật tuổi số đo, số thứ tự và CRC.
 static void transportService(uint32_t now, bool durable) {
@@ -455,6 +461,8 @@ static void persistTransition(uint32_t now) {
   journalRetry = now;
 }
 static uint32_t lastFallMs = 0;
+// ★★★ KHU N5: SỰ KIỆN CẢNH BÁO (NGÃ / SOS / SINH HIỆU) ★★★
+// Đổi trạng thái cảnh báo, lưu nhật ký vào flash, bật còi, đưa gói EVENT vào hàng đợi LoRa (KHU N8).
 // ► Tạo một sự kiện mới (ngã, SOS, sinh hiệu, hủy): cấp số thứ tự, ghi trạng thái cảnh báo vào
 //   nhật ký flash, kêu còi, đóng gói EVENT 20 byte và xếp hàng gửi LoRa.
 static void eventTransition(uint8_t code, uint8_t reason, uint32_t now) {
@@ -512,6 +520,8 @@ static uint8_t stillCount() {
   for (uint16_t b = stillBits; b; b >>= 1) n += b & 1U;
   return n;
 }
+// ★★★ KHU N6: GHÉP NGÃ + SINH HIỆU -> VITAL_ALERT ★★★
+// Sau khi ngã, nếu SpO2 thấp hoặc nhịp tim bất thường thì nâng lên cảnh báo sinh hiệu.
 // ► Hợp nhất sinh hiệu, xét 1 lần mỗi bản tổng hợp phút của vòng tay:
 //   - trong 180 s sau khi ngã: SpO2 < 92 hoặc HR bất thường -> VITAL_ALERT;
 //   - đang nằm yên (>= 8/12 cửa sổ): SpO2 < 85 -> báo ngay;
@@ -550,6 +560,8 @@ static void vitalService(const WristState &w, uint32_t now) {
   }
 }
 
+// ★★★ KHU N7: ĐÓNG GÓI SNAPSHOT 70 BYTE (MỖI 5 S) ★★★
+// Gồm 10 đặc trưng IMU, HR/SpO2 vòng tay, cờ trạng thái. Server dùng đặc trưng này cho AI vận động (KHU S4).
 // ► Mỗi 5 s: kết thúc cửa sổ đặc trưng IMU, gom số đo vòng tay (cộng thêm tuổi), cờ trạng thái,
 //   đóng gói SNAPSHOT 70 byte, xếp chờ gửi và in dòng SNAP qua USB.
 static void makeSnapshot(uint32_t now) {
@@ -697,6 +709,10 @@ static void mlPush(float x, float y, float z, uint32_t now) {
 
 // Trả về số phiếu của các cây cho 5 s kết thúc ở mẫu mới nhất, hoặc -1 nếu cửa sổ không hợp lệ
 // (một lần đọc IMU hỏng để lại khoảng trống >60 ms, sw_features_finish sẽ từ chối).
+// ★★★ KHU N4: AI PHÁT HIỆN NGÃ: TÍNH ĐẶC TRƯNG + HỎI 15 CÂY ★★★
+// Lấy 5 s IMU gần nhất -> 10 đặc trưng (KHU N3) -> đổi sang phương đứng/ngang + góc nghiêng
+// (dùng ML_UP) -> 9 đặc trưng -> 15 cây Random Forest trong include/fall_model.h bỏ phiếu.
+// Trả về số cây nói "ngã" (0..15).
 // ► Tính 9 đặc trưng trên 5 s gần nhất: gia tốc dọc, ngang, góc nghiêng lớn nhất, độ lệch chuẩn,
 //   min, max, RMS, độ giật, độ lệch chuẩn 1 s cuối. Cho 15 cây quyết định bỏ phiếu
 //   (sw_fall_model_votes) và trả số phiếu "ngã".
@@ -736,6 +752,8 @@ static int mlEvaluate() {
 
 // Bản demo/sản phẩm (env chest-demo): mô hình trên bo thay luật ngưỡng làm nguồn kích hoạt
 // FALL_SUSPECT; SOS, VITAL_ALERT, nhật ký, còi và sự kiện LoRa chạy như bản thật.
+// ★★★ KHU N4b: AI PHÁT HIỆN NGÃ: QUYẾT ĐỊNH CẢNH BÁO ★★★
+// Mỗi 1 s: >= 10/15 phiếu VÀ nghiêng >= 70 độ, đúng 2 lần liên tiếp -> sự kiện FALL_SUSPECT (KHU N5).
 // ► Mỗi 1 s: >= 10/15 phiếu "ngã" VÀ nghiêng >= 70 độ trong 2 lần liên tiếp -> FALL_SUSPECT.
 //   Yêu cầu 2 lần liên tiếp để giảm báo nhầm khi cúi người hay ngồi xuống mạnh.
 static void mlFallService(uint32_t now) {
@@ -805,6 +823,8 @@ void setup() {
   sw_features_begin(&features, now);
 }
 
+// ★★★ KHU N9: VÒNG LẶP CHÍNH BO NGỰC ★★★
+// Mỗi vòng: nút SOS, đọc IMU (N1), AI ngã (N4), sinh hiệu (N6), snapshot (N7), LoRa (N8).
 // ► Lặp mãi (không chặn):
 //   1. Đọc nút SOS -> tạo sự kiện nếu có.
 //   2. Mỗi 5 s: makeSnapshot().

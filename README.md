@@ -24,6 +24,48 @@ Mọi khung dữ liệu theo [tai-lieu/protocol-v1.md](tai-lieu/protocol-v1.md).
 - **SNAPSHOT** 70 byte, gửi mỗi 5 s: đặc trưng IMU, HR, SpO2, cờ trạng thái.
 - **EVENT** 20 byte: `FALL_SUSPECT`, `MANUAL_SOS`, `LOCAL_CLEAR`, `VITAL_ALERT`.
 
+## Các KHU quan trọng: đánh dấu ★★★ KHU trong code
+
+Trước mỗi đoạn code quan trọng có một dòng chú thích dạng `★★★ KHU N4: ... ★★★`, kèm 1–2 dòng nói đoạn đó làm gì và
+dữ liệu đi tiếp sang KHU nào. Trong VS Code bấm **Ctrl+Shift+F**, gõ `★★★ KHU` để thấy tất cả, hoặc gõ `KHU N4` để tới
+thẳng một khu. Chữ cái đầu là nơi chạy: **V** vòng tay, **N** bo ngực, **R** relay, **G** gateway, **S** server/Pi, **W** web.
+
+Đường đi của dữ liệu: V1 → V2 → V3 → V4 ⟶ (BLE) ⟶ N2; N1 → N3/N4 → N5 → N7 → N8 ⟶ (LoRa) ⟶ R1 → R2 ⟶ G1 → G2 ⟶ (USB) ⟶ S1 → S2 → S3 → S4 → S5 → S6 ⟶ W1 → W2/W3.
+Riêng phần AI: **N3** (đặc trưng) → **N4** (15 cây bỏ phiếu) → **N4b** (quyết định báo ngã) trên bo; **S5a/S5** (mô hình vận động) trên server.
+
+| KHU | Làm gì | Vị trí |
+|---|---|---|
+| **V1** | Đọc cảm biến MAX30102 | [1-vong-tay/src/main.cpp:226](1-vong-tay/src/main.cpp:226) |
+| **V2** | Tính nhịp tim và SpO2 | [1-vong-tay/src/main.cpp:401](1-vong-tay/src/main.cpp:401) |
+| **V3** | Tổng hợp 1 phút | [1-vong-tay/src/main.cpp:353](1-vong-tay/src/main.cpp:353) |
+| **V4** | Phát BLE sang bo ngực | [1-vong-tay/src/main.cpp:528](1-vong-tay/src/main.cpp:528) |
+| **V5** | Hiện màn hình OLED | [1-vong-tay/src/main.cpp:701](1-vong-tay/src/main.cpp:701) |
+| **N1** | Đọc IMU 50 lần/giây | [2-bo-nguc/src/main.cpp:183](2-bo-nguc/src/main.cpp:183) |
+| **N2** | Nhận BLE từ vòng tay | [2-bo-nguc/src/main.cpp:251](2-bo-nguc/src/main.cpp:251) |
+| **N3** | Tính 10 đặc trưng IMU (cửa sổ 5 s) | [2-bo-nguc/src/node_core.c:73](2-bo-nguc/src/node_core.c:73) |
+| **N4** | AI ngã: tính 9 đặc trưng + hỏi 15 cây | [2-bo-nguc/src/main.cpp:712](2-bo-nguc/src/main.cpp:712) |
+| **N4b** | AI ngã: ≥10/15 phiếu + nghiêng ≥70°, 2 lần liên tiếp → báo ngã | [2-bo-nguc/src/main.cpp:755](2-bo-nguc/src/main.cpp:755) |
+| **N4c** | 15 cây quyết định (sinh tự động từ dữ liệu) | [2-bo-nguc/include/fall_model.h:10](2-bo-nguc/include/fall_model.h:10) |
+| **N5** | Sự kiện cảnh báo (ngã / SOS / sinh hiệu) | [2-bo-nguc/src/main.cpp:464](2-bo-nguc/src/main.cpp:464) |
+| **N6** | Ghép ngã + sinh hiệu → VITAL_ALERT | [2-bo-nguc/src/main.cpp:523](2-bo-nguc/src/main.cpp:523) |
+| **N7** | Đóng gói snapshot 70 byte (mỗi 5 s) | [2-bo-nguc/src/main.cpp:563](2-bo-nguc/src/main.cpp:563) |
+| **N8** | Gửi LoRa | [2-bo-nguc/src/main.cpp:383](2-bo-nguc/src/main.cpp:383) |
+| **N9** | Vòng lặp chính bo ngực | [2-bo-nguc/src/main.cpp:826](2-bo-nguc/src/main.cpp:826) |
+| **R1** | Relay nhận LoRa | [3-relay/src/main.c:129](3-relay/src/main.c:129) |
+| **R2** | Relay phát lại | [3-relay/src/main.c:162](3-relay/src/main.c:162) |
+| **G1** | Gateway nhận LoRa | [4-gateway/src/main.cpp:251](4-gateway/src/main.cpp:251) |
+| **G2** | Gateway chuyển lên Pi qua USB | [4-gateway/src/main.cpp:167](4-gateway/src/main.cpp:167) |
+| **S1** | Server đọc cổng USB của gateway | [server/safewear/service.py:342](server/safewear/service.py:342) |
+| **S2** | Giải mã khung dữ liệu | [server/safewear/protocol.py:79](server/safewear/protocol.py:79) |
+| **S3** | Server xử lý gói, tạo cảnh báo | [server/safewear/service.py:131](server/safewear/service.py:131) |
+| **S4** | Cập nhật người đeo + gọi AI vận động | [server/safewear/service.py:197](server/safewear/service.py:197) |
+| **S5a** | Công thức 10 đặc trưng (bản Python, dùng khi huấn luyện) | [server/safewear/ml.py:59](server/safewear/ml.py:59) |
+| **S5** | Mô hình vận động (Random Forest 100 cây) | [server/safewear/ml.py:154](server/safewear/ml.py:154) |
+| **S6** | Đẩy trạng thái lên web | [server/safewear/app.py:200](server/safewear/app.py:200) |
+| **W1** | Web nhận dữ liệu thời gian thực | [web/app.js:123](web/app.js:123) |
+| **W2** | Web vẽ thẻ người đeo | [web/app.js:36](web/app.js:36) |
+| **W3** | Web bảng cảnh báo | [web/app.js:77](web/app.js:77) |
+
 ## Bản đồ thư mục: tìm gì ở đâu
 
 Thư mục đánh số theo đường đi của dữ liệu: 1 → 2 → 3 → 4 → server → web. Trong mỗi thư mục firmware (quy ước PlatformIO):
@@ -79,38 +121,38 @@ Mẹo tìm: trong VS Code bấm **Ctrl+Shift+F** để tìm trong toàn bộ th�
 | Bước | Hàm | Việc làm |
 |---|---|---|
 | Cấu hình cảm biến | `maxConfigure` (dòng 162) | MAX30102: dòng LED, trung bình 16 mẫu, 25 cặp đỏ/IR mỗi giây |
-| Đọc FIFO | `ppgPoll` (231) | Đọc mẫu, phát hiện mất mẫu |
-| Tính HR/SpO2 | `ppgCalculate` (403) → `sw_bench_spo2_poll` ([spo2_measurement.c:154](1-vong-tay/src/spo2_measurement.c)) | Cửa sổ 200 mẫu (8 s), lọc thông dải 0,9–3 Hz, thuật toán RF ([algorithm_by_RF.c](1-vong-tay/src/algorithm_by_RF.c)), cổng chất lượng |
-| Tổng hợp 1 phút | `minuteService` (355), [minute_summary.h](1-vong-tay/include/minute_summary.h) | Median/MAD loại ngoại lai, ra số trung bình phút |
-| Gửi BLE | `advertise` (523) | Gói 25 byte (định dạng ở [wrist_ble.h](1-vong-tay/include/wrist_ble.h)), đúng số đang hiện trên OLED kèm tuổi của số |
-| Màn hình | `oledService` (693) | Vẽ từng trang để không chặn việc đọc FIFO |
-| Vòng chính | `loop` (789) | Mỗi 20 ms đọc và tính; mỗi 1 s quảng bá BLE |
+| Đọc FIFO | `ppgPoll` (234) | Đọc mẫu, phát hiện mất mẫu |
+| Tính HR/SpO2 | `ppgCalculate` (411) → `sw_bench_spo2_poll` ([spo2_measurement.c:154](1-vong-tay/src/spo2_measurement.c)) | Cửa sổ 200 mẫu (8 s), lọc thông dải 0,9–3 Hz, thuật toán RF ([algorithm_by_RF.c](1-vong-tay/src/algorithm_by_RF.c)), cổng chất lượng |
+| Tổng hợp 1 phút | `minuteService` (360), [minute_summary.h](1-vong-tay/include/minute_summary.h) | Median/MAD loại ngoại lai, ra số trung bình phút |
+| Gửi BLE | `advertise` (533) | Gói 25 byte (định dạng ở [wrist_ble.h](1-vong-tay/include/wrist_ble.h)), đúng số đang hiện trên OLED kèm tuổi của số |
+| Màn hình | `oledService` (705) | Vẽ từng trang để không chặn việc đọc FIFO |
+| Vòng chính | `loop` (801) | Mỗi 20 ms đọc và tính; mỗi 1 s quảng bá BLE |
 
 ### 2. Bo ngực: [2-bo-nguc/src/main.cpp](2-bo-nguc/src/main.cpp) (trung tâm xử lý)
 
 | Bước | Hàm | Việc làm |
 |---|---|---|
-| Đọc IMU 50 Hz | `imuRead` (184) | I²C mềm, thang ±8 g |
-| Nhận số từ vòng tay | `scanCallback` (251) | Quét BLE, lấy gói của vòng tay |
-| Phát hiện ngã bằng ML | `mlEvaluate` (703), `mlFallService` (741), [fall_model.h](2-bo-nguc/include/fall_model.h) | Mỗi 1 s lấy 5 s gần nhất, tính 9 đặc trưng rồi cho qua rừng ngẫu nhiên 15 cây. Báo ngã khi ≥10/15 phiếu trong 2 cửa sổ liên tiếp **và** người nghiêng ≥70° |
-| Hợp nhất sinh hiệu | `vitalService` (520) | SpO2 <90 % hoặc HR <50 / >120 khi nằm yên 2 phút liền (SpO2 <85 % thì báo ngay), hoặc SpO2 <92 % / HR bất thường trong 3 phút sau ngã → `VITAL_ALERT` |
-| Nút bấm | `sw_button_update` ([node_core.c:135](2-bo-nguc/src/node_core.c)), `demoFallButton` (426) | Giữ 1 s → SOS. Khi đang báo ngã: giữ 5 s → hủy, nhả trong 1–5 s → nâng lên SOS |
-| Chuyển trạng thái | `eventTransition` (460) | Lưu flash (còn sau khi reset), kêu còi, đưa EVENT vào hàng gửi |
-| Còi | `feedback` (294) | Kêu liên tục 0,5 s / 0,5 s đến khi giữ nút hủy |
-| Đóng gói 5 s | `makeSnapshot` (555), `sw_encode_snapshot` ([node_core.c:45](2-bo-nguc/src/node_core.c)) | Khung SNAPSHOT 70 byte |
-| Gửi LoRa | `transportService` (381), cấu hình `radio.begin` (330) | EVENT ưu tiên, phát tối đa 3 lần; tuân thủ thời gian nghỉ giữa các lần phát |
-| Vòng chính | `loop` (814) | |
+| Đọc IMU 50 Hz | `imuRead` (186) | I²C mềm, thang ±8 g |
+| Nhận số từ vòng tay | `scanCallback` (255) | Quét BLE, lấy gói của vòng tay |
+| Phát hiện ngã bằng ML | `mlEvaluate` (719), `mlFallService` (759), [fall_model.h](2-bo-nguc/include/fall_model.h) | Mỗi 1 s lấy 5 s gần nhất, tính 9 đặc trưng rồi cho qua rừng ngẫu nhiên 15 cây. Báo ngã khi ≥10/15 phiếu trong 2 cửa sổ liên tiếp **và** người nghiêng ≥70° |
+| Hợp nhất sinh hiệu | `vitalService` (530) | SpO2 <90 % hoặc HR <50 / >120 khi nằm yên 2 phút liền (SpO2 <85 % thì báo ngay), hoặc SpO2 <92 % / HR bất thường trong 3 phút sau ngã → `VITAL_ALERT` |
+| Nút bấm | `sw_button_update` ([node_core.c:138](2-bo-nguc/src/node_core.c)), `demoFallButton` (432) | Giữ 1 s → SOS. Khi đang báo ngã: giữ 5 s → hủy, nhả trong 1–5 s → nâng lên SOS |
+| Chuyển trạng thái | `eventTransition` (468) | Lưu flash (còn sau khi reset), kêu còi, đưa EVENT vào hàng gửi |
+| Còi | `feedback` (298) | Kêu liên tục 0,5 s / 0,5 s đến khi giữ nút hủy |
+| Đóng gói 5 s | `makeSnapshot` (567), `sw_encode_snapshot` ([node_core.c:45](2-bo-nguc/src/node_core.c)) | Khung SNAPSHOT 70 byte |
+| Gửi LoRa | `transportService` (387), cấu hình `radio.begin` (334) | EVENT ưu tiên, phát tối đa 3 lần; tuân thủ thời gian nghỉ giữa các lần phát |
+| Vòng chính | `loop` (834) | |
 
 ### 3. Relay: [3-relay/src/relay_core.c](3-relay/src/relay_core.c)
 
 - `relay_receive` (dòng 68): kiểm CRC, độ dài, mã sự kiện; bỏ khung trùng.
 - `relay_next` (100): chọn khung để phát lại, EVENT trước SNAPSHOT, cộng thời gian trễ vào tuổi dữ liệu.
-- Phần cứng và watchdog nằm trong [main.c](3-relay/src/main.c), hàm `main` ở dòng 189.
+- Phần cứng và watchdog nằm trong [main.c](3-relay/src/main.c), hàm `main` ở dòng 193.
 
 ### 4. Gateway: [4-gateway/src/main.cpp](4-gateway/src/main.cpp)
 
-- `receiveRadio` (dòng 250): nhận khung LoRa, đo RSSI/SNR.
-- `forwardFrame` (169): chuyển khung thành JSON và gửi qua USB.
+- `receiveRadio` (dòng 254): nhận khung LoRa, đo RSSI/SNR.
+- `forwardFrame` (171): chuyển khung thành JSON và gửi qua USB.
 - `handleCommand` (132): nhận lệnh tiếp nhận/xử lý cảnh báo từ server để tắt còi.
 - Sổ cảnh báo (`AlarmBook`, lọc trùng): [gateway_core.h:232](4-gateway/include/gateway_core.h).
 
@@ -118,8 +160,8 @@ Mẹo tìm: trong VS Code bấm **Ctrl+Shift+F** để tìm trong toàn bộ th�
 
 | File | Vai trò |
 |---|---|
-| [protocol.py](server/safewear/protocol.py) | Giải mã khung, kiểm CRC (`decode_frame`, dòng 81) |
-| [service.py](server/safewear/service.py) | `SerialSource` (340) đọc cổng COM của gateway; `ingest` (132) xử lý từng dòng; `_snapshot` (197) cập nhật trạng thái; `state` (259) dữ liệu cho web |
+| [protocol.py](server/safewear/protocol.py) | Giải mã khung, kiểm CRC (`decode_frame`, dòng 83) |
+| [service.py](server/safewear/service.py) | `SerialSource` (346) đọc cổng COM của gateway; `ingest` (134) xử lý từng dòng; `_snapshot` (201) cập nhật trạng thái; `state` (263) dữ liệu cho web |
 | [storage.py](server/safewear/storage.py) | SQLite: khung, sự kiện, thao tác của người trực |
 | [app.py](server/safewear/app.py) | FastAPI: REST + WebSocket `/ws`, phục vụ thư mục `web/` |
 | [ml.py](server/safewear/ml.py), [bp.py](server/safewear/bp.py) | Phân loại hoạt động, ước lượng huyết áp (thử nghiệm) |

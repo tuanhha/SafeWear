@@ -76,6 +76,8 @@ class Frame:
         return f"{self.node_id}:{self.boot_id}:{self.sequence}"
 
 
+# ★★★ KHU S2: GIẢI MÃ KHUNG DỮ LIỆU ★★★
+# Tách khung 70/20 byte theo docs protocol-v1: loại gói, mã người, chỉ số, cờ, đặc trưng IMU.
 # ► Giải mã một khung: độ dài 20 hoặc 70, đúng CRC, header hợp lệ, rồi tách trường theo loại
 #   (snapshot / event / ppg). Sai ở đâu thì ném ProtocolError, khung bị bỏ.
 def decode_frame(raw: bytes) -> Frame:

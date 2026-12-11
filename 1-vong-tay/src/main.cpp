@@ -223,6 +223,9 @@ static bool tuneExposure(uint32_t now) {
                 (unsigned long)exposure.changes, ok ? 1 : 0);
   return ok;
 }
+// ★★★ KHU V1: ĐỌC CẢM BIẾN MAX30102 ★★★
+// Đọc mẫu đỏ/hồng ngoại từ FIFO cảm biến (khoảng 25 mẫu/s), phát hiện mất mẫu.
+// Tiếp theo: KHU V2 (tính HR/SpO2).
 // ► Đọc cảm biến (gọi mỗi 20 ms):
 //   1. Đọc con trỏ ghi/đọc của FIFO để biết có bao nhiêu mẫu mới; tràn FIFO thì ghi nhận mất mẫu.
 //   2. Quá 200 ms không có mẫu mới -> coi là lỗi cảm biến.
@@ -347,6 +350,8 @@ static void summaryCount(bool aperiodic) {
   if (c.calcs < 255) c.calcs++;
   if (aperiodic && c.aper < 255) c.aper++;
 }
+// ★★★ KHU V3: TỔNG HỢP 1 PHÚT ★★★
+// Gom các giá trị hợp lệ trong 1 phút, lấy trung vị để số hiển thị ổn định.
 // ► Tổng hợp 60 s, tính lại mỗi 10 s:
 //   1. Chuyển sang ô 10 s mới; ô có >= 45 % lần tính "không tuần hoàn" là ô nhiễu, bị bỏ.
 //   2. Gom giá trị các ô còn lại -> sw_minute_robust(): trung vị, loại ngoại lai theo MAD.
@@ -393,6 +398,9 @@ static void minuteService(uint32_t now) {
   minuteStartMs = now;
   minuteRedraw = true;  // hiện bản tổng hợp mới ở lần vẽ OLED kế tiếp
 }
+// ★★★ KHU V2: TÍNH NHỊP TIM VÀ SpO2 ★★★
+// Mỗi cửa sổ 8 s: lọc, kiểm tra chất lượng, tính HR và SpO2, loại cửa sổ tay đang cử động.
+// Thuật toán chi tiết ở src/spo2_measurement.c và src/algorithm_by_RF.c.
 // ► Nhận kết quả đo (khoảng 1 lần/s) và quyết định hiển thị gì:
 //   1. sw_bench_spo2_poll() tính HR/SpO2 trên cửa sổ 8 s gần nhất.
 //   2. Không chạm da hoặc tín hiệu bão hòa -> xóa số đang giữ.
@@ -517,6 +525,8 @@ static uint16_t ageMs(uint32_t now, uint32_t at) {
   return a > 65534U ? 65534U : (uint16_t)a;  // 65535 nghĩa là UNKNOWN trên gói tin
 }
 
+// ★★★ KHU V4: PHÁT BLE SANG BO NGỰC ★★★
+// Đóng gói 25 byte (HR, SpO2, cờ chất lượng) và phát quảng bá BLE. Bo ngực nhận ở KHU N2.
 // ► Phát gói BLE 25 byte mỗi 1 s (bố cục trong wrist_ble.h): HR và SpO2 ĐANG HIỆN trên OLED
 //   kèm tuổi của số đo, cờ trạng thái, số mẫu mất, mức DC của IR, bản tổng hợp 1 phút.
 //   Đồng thời in dòng ADV/PPG qua USB để theo dõi.
@@ -688,6 +698,8 @@ static bool oledBigChange(uint32_t now) {
   return spOk && (spV > oledDrawnSpo2 ? spV - oledDrawnSpo2 : oledDrawnSpo2 - spV) >= OLED_BIG_SPO2_CENTI;
 }
 
+// ★★★ KHU V5: HIỆN MÀN HÌNH OLED ★★★
+// Vẽ HR/SpO2 và trạng thái lên OLED của vòng tay.
 // ► Cập nhật OLED: vẽ lại mỗi 10 s, hoặc sớm hơn khi trạng thái hay số đổi lớn.
 //   Mỗi lần gọi chỉ gửi 1 trang 8 dòng điểm ảnh để không chặn việc đọc cảm biến quá lâu.
 static void oledService(uint32_t now) {

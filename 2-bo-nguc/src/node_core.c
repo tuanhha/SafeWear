@@ -70,6 +70,9 @@ void sw_features_lost(sw_features *f, uint32_t count) {
     f->lost = total > 65535U ? 65535U : (uint16_t)total;
     f->gap = true;
 }
+// ★★★ KHU N3: TÍNH ĐẶC TRƯNG IMU (CỬA SỔ 5 S) ★★★
+// Cộng dồn từng mẫu; sw_features_finish ra 10 số: trung bình x/y/z, std/min/max/RMS của |a|,
+// độ giật (jerk), khoảng góc nghiêng, std 1 s cuối. Cùng công thức với server/safewear/ml.py.
 // ► Thêm một mẫu gia tốc (x, y, z) vào cửa sổ. Cập nhật trực tiếp (không lưu mảng):
 //   độ lớn |a|, trung bình/độ lệch chuẩn (Welford), min/max, độ nghiêng, độ giật (jerk)
 //   và độ lệch chuẩn của 1 s cuối.

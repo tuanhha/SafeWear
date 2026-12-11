@@ -164,6 +164,8 @@ void handleCommand(const char *line) {
   queueJson(result, true);
 }
 
+// ★★★ KHU G2: GATEWAY CHUYỂN LÊN PI QUA USB ★★★
+// Gói được in thành dòng JSON trên cổng USB. Server đọc ở KHU S1.
 // ► Xử lý một khung LoRa: giải mã, cập nhật sổ cảnh báo, bỏ sự kiện trùng (bo ngực phát 3 lần),
 //   rồi đóng gói JSON "rx" gửi lên server. Sự kiện/cảnh báo đi hàng urgent.
 void forwardFrame(const uint8_t *data, size_t length, float rssi, float snr,
@@ -246,6 +248,8 @@ void startRadio() {
   diagnostic(radio_ok ? "radio_ready" : "radio_initialization_failed_retrying", status);
 }
 
+// ★★★ KHU G1: GATEWAY NHẬN LoRa ★★★
+// Nhận gói từ relay hoặc trực tiếp từ bo ngực.
 // ► Có cờ ngắt thì đọc gói (70 hoặc 20 byte) -> forwardFrame(). Lỗi radio thì thử lại sau 5 s.
 void receiveRadio() {
   if (!radio_ok) {
