@@ -37,7 +37,8 @@ function renderNode(node){
   const hrHeld=node.hr==null&&node.hr_last!=null;
   setText(card,'.hr',node.hr!=null?Math.round(node.hr):hrHeld?Math.round(node.hr_last):'—');
   card.querySelector('.hr').classList.toggle('held',hrHeld);
-  setText(card,'.spo2',node.spo2!=null?node.spo2.toFixed(1):spo2Held?node.spo2_last.toFixed(1):'—');
+  // Whole percent, rounded like the wrist OLED ((centi+50)/100), so the web shows the same number.
+  setText(card,'.spo2',node.spo2!=null?Math.round(node.spo2):spo2Held?Math.round(node.spo2_last):'—');
   card.querySelector('.spo2').classList.toggle('held',spo2Held);
   const bp=node.blood_pressure||{},bpOk=Number.isFinite(bp.systolic_mmhg)&&Number.isFinite(bp.diastolic_mmhg);
   setText(card,'.bp',bpOk?`${Math.round(bp.systolic_mmhg)}/${Math.round(bp.diastolic_mmhg)}`:'—');
