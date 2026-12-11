@@ -1,6 +1,6 @@
 # ========================================================================
-# TỔNG QUAN: ước lượng huyết áp (thử nghiệm, mặc định chưa có mô hình)
-# Chưa có mô hình đã kiểm định thì luôn trả "model_missing", web hiện "Chưa có mô hình".
+# TỔNG QUAN: ước lượng huyết áp (thử nghiệm, KHÔNG hiện trên web)
+# Chưa có mô hình đã kiểm định nên luôn trả "model_missing"; web đã bỏ ô huyết áp (2026-12-12).
 # Không hiện số huyết áp nếu chưa hiệu chuẩn cho đúng người.
 # ========================================================================
 from __future__ import annotations

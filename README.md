@@ -133,6 +133,9 @@ Nhận trạng thái qua WebSocket. Hiển thị HR/SpO2 (số đang giữ có g
 - **Thư viện bên ngoài?** RadioLib, ArduinoJson, U8g2, CMSIS-DSP, thuật toán RF (Fraczkiewicz) và driver SX1276 (belyalov). Xem [tai-lieu/giay-phep](tai-lieu/giay-phep).
 - **Phần nào chưa kiểm chứng?** Chưa đối chiếu độ chính xác HR/SpO2 với máy đo y tế trên nhiều người. Mô hình ngã mới thử trên dữ liệu tự thu. Tầm phủ LoRa mới đo ở vài điểm.
 
+- **Ô "Mô hình nhận diện" trên web là gì?** Đây là mô hình phân loại vận động chạy trên server (`ml.py`), khác với mô hình ngã chạy trên bo ngực. Mô hình được huấn luyện ngày 2026-12-12 bằng dữ liệu IMU ở ngực đã gán nhãn: 3 người, 536 cửa sổ 5 s, nhãn rest/walking/running/fall/other. Kết quả trên người P04 (để riêng, không dùng khi huấn luyện, 57 cửa sổ): đúng 88 %. Khi kiểm tra chéo giữa P01 và P03 chỉ đúng 60-67 %, chạy và đi hay bị nhầm. Vì vậy web ghi "RF thử nghiệm", mô hình chỉ để hiển thị, **không** tạo hay đóng cảnh báo. File mô hình (`data/models/activity-v1-real.joblib`) không nằm trong thư mục này. Không có nó, web hiện "Chưa huấn luyện".
+- **Huyết áp?** Đã bỏ khỏi web: chưa có số đo đối chiếu bằng máy có vòng bít để hiệu chuẩn cho từng người, nên không ước lượng. `bp.py` vẫn còn trong server nhưng luôn trả "chưa có mô hình".
+
 ## Chạy thử server + web từ thư mục này
 
 ```powershell

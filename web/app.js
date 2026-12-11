@@ -2,7 +2,7 @@
 // TỔNG QUAN: giao diện web của người trực
 // Luồng: mở trang -> refresh() gọi /api/latest -> connect() mở WebSocket /ws
 // -> mỗi 1 s nhận trạng thái -> render() vẽ lại.
-//   renderNode()  : thẻ mỗi người đeo (HR, SpO2, huyết áp, vận động, pin, sóng, biểu đồ HR)
+//   renderNode()  : thẻ mỗi người đeo (HR, SpO2, vận động, pin, sóng, biểu đồ HR)
 //   renderEvents(): bảng cảnh báo với nút Tiếp nhận / Đã xử lý (gọi post())
 //   chart()       : vẽ đường HR nhỏ bằng SVG
 // Mất tin quá 3,5 s thì tự chuyển mọi thứ sang "mất kết nối"; WebSocket đứt thì nối lại sau 1,5 s.
@@ -49,11 +49,6 @@ function renderNode(node){
   // Làm tròn số nguyên giống OLED vòng tay ((centi+50)/100) để web hiện cùng con số.
   setText(card,'.spo2',node.spo2!=null?Math.round(node.spo2):spo2Held?Math.round(node.spo2_last):'—');
   card.querySelector('.spo2').classList.toggle('held',spo2Held);
-  const bp=node.blood_pressure||{},bpOk=Number.isFinite(bp.systolic_mmhg)&&Number.isFinite(bp.diastolic_mmhg);
-  setText(card,'.bp',bpOk?`${Math.round(bp.systolic_mmhg)}/${Math.round(bp.diastolic_mmhg)}`:'—');
-  const bpStates={model_missing:'Chưa có mô hình',model_invalid:'Mô hình không hợp lệ',uncalibrated:'Chưa hiệu chuẩn cho người đeo',signal_invalid:'Chưa có tín hiệu hợp lệ',prediction_invalid:'Kết quả không hợp lệ',no_signal:'Chưa nhận đặc trưng PPG',stale:'Số đo đã hết thời hạn',simulated:'Dữ liệu mô phỏng',out_of_domain:'Ngoài miền dữ liệu đã thử nghiệm'};
-  setText(card,'.bp-quality',bpOk?`Thử nghiệm · ${age(bp.age_ms)}`:(bpStates[bp.status]||'Chưa đủ điều kiện ước lượng'));
-  setText(card,'.bp-time',bp.received_at?`Nhận lúc ${new Date(bp.received_at).toLocaleString('vi-VN')}`:'Chưa có phiên đo');
   for(const signal of ['hr','spo2']){
     const element=card.querySelector(`.${signal}-quality`),valid=node[signal]!=null;
     element.className=`quality ${signal}-quality ${valid?'valid':''}`;
@@ -132,7 +127,7 @@ document.querySelectorAll('[data-demo]').forEach(button=>button.addEventListener
 setInterval(()=>{
   text('clock',new Date().toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',year:'numeric'}));
   if(lastMessage&&Date.now()-lastMessage>3500&&lastState){
-    const stale=structuredClone(lastState);stale.source_status.gateway='offline';stale.nodes.forEach(n=>{n.hr=null;n.spo2=null;n.connection='offline';n.blood_pressure={...n.blood_pressure,status:'stale',systolic_mmhg:null,diastolic_mmhg:null};});render(stale);
+    const stale=structuredClone(lastState);stale.source_status.gateway='offline';stale.nodes.forEach(n=>{n.hr=null;n.spo2=null;n.connection='offline';});render(stale);
   }
 },1000);
 // Thanh bên: tô mục đang xem (bấm hoặc cuộn); mở "Trạng thái hệ thống" thì tự bung ra.
