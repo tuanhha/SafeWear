@@ -1,9 +1,6 @@
-.env
-.venv/
+﻿__pycache__/
+*.pyc
 .pio/
-__pycache__/
-*.sqlite*
-*.db
-*.csv
-*.log
-secrets.h
+.generated-by-build_code_showcase
+*.sqlite
+

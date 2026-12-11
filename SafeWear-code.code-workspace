@@ -1,0 +1,30 @@
+{
+  "folders": [
+    { "name": "0. Đọc trước", "path": "." },
+    { "name": "1. Vòng tay (ESP32-C3 + MAX30102)", "path": "1-vong-tay" },
+    { "name": "2. Bo ngực (nRF52840 + MPU + LoRa)", "path": "2-bo-nguc" },
+    { "name": "3. Relay LoRa (STM32)", "path": "3-relay" },
+    { "name": "4. Gateway (ESP32 + LoRa)", "path": "4-gateway" },
+    { "name": "5. Server (Python FastAPI)", "path": "server" },
+    { "name": "6. Web giám sát", "path": "web" }
+  ],
+  "settings": {
+    "files.exclude": {
+      "**/.generated-by-build_code_showcase": true,
+      "**/__pycache__": true,
+      "**/.pio": true,
+      "1-vong-tay": true,
+      "2-bo-nguc": true,
+      "3-relay": true,
+      "4-gateway": true,
+      "server": true,
+      "web": true
+    },
+    "files.readonlyInclude": { "**/*": true },
+    "editor.fontSize": 16,
+    "editor.minimap.enabled": false,
+    "editor.wordWrap": "on",
+    "workbench.startupEditor": "none",
+    "markdown.preview.breaks": true
+  }
+}
