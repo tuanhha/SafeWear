@@ -28,10 +28,11 @@ Mọi khung dữ liệu theo [tai-lieu/protocol-v1.md](tai-lieu/protocol-v1.md).
 
 Trước mỗi đoạn code quan trọng có một dòng chú thích dạng `★★★ KHU N4: ... ★★★`, kèm 1–2 dòng nói đoạn đó làm gì và
 dữ liệu đi tiếp sang KHU nào. Trong VS Code bấm **Ctrl+Shift+F**, gõ `★★★ KHU` để thấy tất cả, hoặc gõ `KHU N4` để tới
-thẳng một khu. Chữ cái đầu là nơi chạy: **V** vòng tay, **N** bo ngực, **R** relay, **G** gateway, **S** server/Pi, **W** web.
+thẳng một khu. Chữ cái đầu là nơi chạy: **V** vòng tay, **N** bo ngực, **R** relay, **G** gateway, **S** server/Pi, **W** web, **T** huấn luyện AI (chạy trên laptop).
 
 Đường đi của dữ liệu: V1 → V2 → V3 → V4 ⟶ (BLE) ⟶ N2; N1 → N3/N4 → N5 → N7 → N8 ⟶ (LoRa) ⟶ R1 → R2 ⟶ G1 → G2 ⟶ (USB) ⟶ S1 → S2 → S3 → S4 → S5 → S6 ⟶ W1 → W2/W3.
 Riêng phần AI: **N3** (đặc trưng) → **N4** (15 cây bỏ phiếu) → **N4b** (quyết định báo ngã) trên bo; **S5a/S5** (mô hình vận động) trên server.
+Huấn luyện AI (thư mục `5-huan-luyen/`): T1 → T2 (thu, dán nhãn) → T3 → T4 (cửa sổ, đặc trưng) → T5 → T6 → T7 (train 15 cây, kiểm tra, xuất `fall_model.h` cho N4c); T8 (so với luật cũ); T9 → T10 (mô hình vận động cho S5).
 
 | KHU | Làm gì | Vị trí |
 |---|---|---|
@@ -65,6 +66,16 @@ Riêng phần AI: **N3** (đặc trưng) → **N4** (15 cây bỏ phiếu) → *
 | **W1** | Web nhận dữ liệu thời gian thực | [web/app.js:123](web/app.js:123) |
 | **W2** | Web vẽ thẻ người đeo | [web/app.js:36](web/app.js:36) |
 | **W3** | Web bảng cảnh báo | [web/app.js:77](web/app.js:77) |
+| **T1** | Bắt đầu phiên thu dữ liệu | [5-huan-luyen/chest_fall_collect.py:200](5-huan-luyen/chest_fall_collect.py:200) |
+| **T2** | Nhận mẫu IMU và dán nhãn (nút SOS bắt đầu nhãn) | [5-huan-luyen/chest_fall_collect.py:125](5-huan-luyen/chest_fall_collect.py:125) |
+| **T3** | Cắt cửa sổ 5 s, tính đặc trưng | [5-huan-luyen/chest_fall_ml.py:245](5-huan-luyen/chest_fall_ml.py:245) |
+| **T4** | Đổi sang phương đứng (9 đặc trưng mô hình ngã) | [5-huan-luyen/chest_fall_ml.py:172](5-huan-luyen/chest_fall_ml.py:172) |
+| **T5** | Huấn luyện mô hình ngã cho bo (15 cây, sâu 6) | [5-huan-luyen/export_fall_model_c.py:35](5-huan-luyen/export_fall_model_c.py:35) |
+| **T6** | Kiểm tra chừa từng phiên, phát lại liên tục | [5-huan-luyen/export_fall_model_c.py:49](5-huan-luyen/export_fall_model_c.py:49) |
+| **T7** | Xuất mô hình ra mã C `fall_model.h` | [5-huan-luyen/export_fall_model_c.py:83](5-huan-luyen/export_fall_model_c.py:83) |
+| **T8** | Đánh giá ML so với luật ngưỡng cũ | [5-huan-luyen/train_chest_fall.py:51](5-huan-luyen/train_chest_fall.py:51) |
+| **T9** | Đọc CSV cho mô hình vận động | [5-huan-luyen/train_model.py:29](5-huan-luyen/train_model.py:29) |
+| **T10** | Huấn luyện mô hình vận động (100 cây, sâu 10) | [5-huan-luyen/train_model.py:117](5-huan-luyen/train_model.py:117) |
 
 ## Bản đồ thư mục: tìm gì ở đâu
 
@@ -109,6 +120,12 @@ Thư mục đánh số theo đường đi của dữ liệu: 1 → 2 → 3 → 4
 | **Tài liệu** | |
 | Đặc tả khung dữ liệu (byte nào là gì) | `tai-lieu/protocol-v1.md` |
 | Giấy phép mã bên thứ ba | `tai-lieu/giay-phep/` |
+| **5-huan-luyen** (Python, chạy trên laptop) | |
+| Web thu dữ liệu có nhãn (cổng 8772) | `5-huan-luyen/chest_fall_collect.py` |
+| Dùng chung: tư thế, đọc CSV, cửa sổ, đặc trưng, phương đứng | `5-huan-luyen/chest_fall_ml.py` |
+| Train mô hình ngã 15 cây + xuất mã C cho bo | `5-huan-luyen/export_fall_model_c.py` |
+| Đánh giá mô hình ngã, so với luật ngưỡng cũ | `5-huan-luyen/train_chest_fall.py` |
+| Train mô hình vận động cho server | `5-huan-luyen/train_model.py` |
 | **du-lieu** (dữ liệu đã thu) | |
 | IMU tư thế có nhãn, nhịp tim so với LK87, tầm xa LoRa, báo cáo mô hình | `du-lieu/README.md` |
 
